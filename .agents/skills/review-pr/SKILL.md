@@ -14,7 +14,7 @@ description: >
 license: Apache-2.0
 metadata:
   author: geemus
-  version: "1.6"
+  version: "1.7"
 ---
 
 # Review PR
@@ -84,7 +84,7 @@ Work through every dimension in order. For each, read the relevant changed files
 
 ### 4. Format all feedback with format-review-comments
 
-**Output:** All review comments are written to the conversation only. To post them to the PR, pass the output to the appropriate GitHub tool or ask the user if they would like comments posted.
+**Output:** Write all review comments to the conversation. Post them to the PR only when the user asks, following step 8.
 
 When presenting multiple findings, prefix each with a letter (a., b., c., …) so individual items can be referenced by letter.
 
@@ -118,13 +118,30 @@ Format the summary as a `note` conventional comment.
 
 After presenting findings and the summary:
 
-- **Actionable findings** (`issue [blocking]`, `suggestion`, `nitpick`, `todo`): fix each one immediately using the available tools, then invoke the `create-commit` skill to commit all fixes together. Do not proceed until all actionable findings are resolved.
+- **Actionable findings** (`issue [blocking]`, `suggestion`, `nitpick`, `todo`): the next step depends on who wrote the change.
+  - **The user's own change** (a local branch, or a PR whose author matches `gh api user --jq .login`): fix each finding immediately using the available tools, then invoke the `create-commit` skill to commit all fixes together. Do not proceed until all actionable findings are resolved.
+  - **Someone else's PR:** do not change or commit to their branch. Offer to post the findings as comments, following step 8.
 - **Notes** (`note`): surface to the user as informational; no action required.
 - **Questions** (`question`): ask the user for clarification before proceeding.
 
 ### 7. Refine prose
 
 Apply the `refine-prose` skill to the review summary and all comments before posting. Run it silently — do not announce the refinement step. When `refine-prose` returns, immediately present all findings and the summary to the user — do not stop or wait for user input.
+
+### 8. Post comments (only when asked)
+
+Post nothing unless the user asks. Comments you post through `gh` appear under the user's account, so readers assume the user wrote them. GitHub also sends notifications as soon as a comment posts, so deleting it later doesn't undo it.
+
+When the user asks you to post:
+
+1. **Draft first.** Show the exact text of each comment and where it will go: inline on a file and line range, or as a general PR comment. Post only after the user approves.
+2. **Prefer inline comments** for code in the diff, so the author can reply in place and resolve the thread. GitHub accepts inline comments only on lines in the diff. Use a general comment for feedback about the whole PR or about code outside the diff.
+3. **Start each comment with an attribution line** that names the agent you run in and says whether the user reviewed the text:
+   - `🤖 Posted by [Claude Code](https://claude.com/claude-code) after my review` when the user approved the exact text.
+   - `🤖 Posted by [Claude Code](https://claude.com/claude-code) without my review` when they didn't.
+
+   If the user's own instructions (such as a personal CLAUDE.md) define an attribution line, use theirs.
+4. **Post inline comments** with `gh api repos/{owner}/{repo}/pulls/{number}/comments`. Set `commit_id` to the PR's head SHA, and set `line` and `side` (plus `start_line` and `start_side` for a range). Post general comments with `gh pr comment`.
 
 ## Examples
 

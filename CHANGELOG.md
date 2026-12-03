@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/); versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased] — 2026-12-03
+
+### Changed
+
+- `review-pr` v1.7: add step 8 for posting comments to GitHub. Posting happens only when the user asks. Each comment is drafted for approval first, placed inline when the code is in the diff, and starts with an attribution line saying whether the user reviewed it. Step 6 now auto-fixes findings only on the user's own change; for someone else's PR, it offers to post the findings instead.
+
 ## [Unreleased] — 2026-05-02
 
 ### Changed
