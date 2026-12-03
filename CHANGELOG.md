@@ -6,6 +6,8 @@ All notable changes to this project are documented here. Format follows [Keep a 
 
 ### Changed
 
+- `upsert-skill` v1.8: new skills must give the reason behind each rule that isn't self-evident, and updates must state the reason for any rule they add or change. `references/skill-format.md` gains an "Explain why, not just what" section: pair rules with reasons, explain once instead of repeating emphasis, name the assumptions a rule depends on, and skip the self-evident.
+- `review-skill` v1.2: add a mandatory Rationale dimension that checks whether rules carry their reasons, so a skill transfers to situations its author didn't anticipate.
 - `review-pr` v1.7: add step 8 for posting comments to GitHub. Posting happens only when the user asks. Each comment is drafted for approval first, placed inline when the code is in the diff, and starts with an attribution line saying whether the user reviewed it. Step 6 now auto-fixes findings only on the user's own change; for someone else's PR, it offers to post the findings instead.
 
 ## [Unreleased] — 2026-05-02

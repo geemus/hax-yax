@@ -12,7 +12,7 @@ description: >
 license: Apache-2.0
 metadata:
   author: geemus
-  version: "1.7"
+  version: "1.8"
 ---
 
 # Upsert Skill
@@ -32,7 +32,7 @@ Manages the lifecycle of reusable skills stored under `.agents/skills/`.
 3. Create `SKILL.md` — required frontmatter fields: `name` (must match directory), `description` (what it does and when to use it); use the **"Does X. Use when Y."** template — start with the action verb in third person, then state the triggering condition; for full specification and worked example, read `references/skill-format.md`
 4. Document natural-language trigger phrases in the `description` — include the phrases users are likely to say (e.g. *"create a commit"*, *"review this PR"*, *"make a plan"*). Use the inline `Use when...` form for simple skills; add explicit `TRIGGER when:` / `DO NOT TRIGGER when:` lines when the skill overlaps with others and disambiguation is needed. See the Natural Language Triggers section in `references/skill-format.md` for both patterns and concrete examples.
 5. Omit `allowed-tools` unless the user explicitly requests tool restrictions
-6. Write a clear Markdown body with instructions agents can follow directly
+6. Write a clear Markdown body with instructions agents can follow directly, and give the reason behind each rule that isn't self-evident. Agents apply a rule they understand to situations the skill didn't anticipate; a bare rule only covers the cases its author pictured. See "Explain why, not just what" in `references/skill-format.md`.
 7. Verify plugin self-containment — re-read the instructions imagining no access to this repository's `AGENTS.md`. Any guidance the skill needs must be in the `SKILL.md` itself or in a `references/` file shipped with the skill.
 8. Add `scripts/`, `references/`, or `assets/` subdirectories only for content too large to inline in `SKILL.md` (large examples, schemas, scripts, reference docs). See `references/skill-format.md` for the full progressive disclosure model.
 9. Apply the `refine-prose` skill to the `description` frontmatter field and the `SKILL.md` body — run it silently before saving
@@ -44,10 +44,11 @@ Manages the lifecycle of reusable skills stored under `.agents/skills/`.
 1. Read the existing `SKILL.md` before making changes
 2. Keep the `name` field in sync with the directory name — never rename one without the other
 3. Update `metadata.version` when the instructions change meaningfully
-4. If touching the `description`, review the natural-language trigger phrases — ensure the `Use when...` condition and any `TRIGGER when:` / `DO NOT TRIGGER when:` lines reflect the updated skill scope. See the Natural Language Triggers section in `references/skill-format.md` for guidance.
-5. Apply the `refine-prose` skill to any `description` or body text that is rewritten or newly authored — run it silently before saving.
-6. Review `AGENTS.md` — update if the changes affect anything documented there
-7. Commit: `feat(<skill-name>):` or `fix(<skill-name>):` or `docs(<skill-name>):` depending on the nature of the change, followed by a lowercase imperative description
+4. When adding or changing a rule, state its reason alongside it. A reason written at the time of the change is cheap; one reconstructed later is often guessed.
+5. If touching the `description`, review the natural-language trigger phrases — ensure the `Use when...` condition and any `TRIGGER when:` / `DO NOT TRIGGER when:` lines reflect the updated skill scope. See the Natural Language Triggers section in `references/skill-format.md` for guidance.
+6. Apply the `refine-prose` skill to any `description` or body text that is rewritten or newly authored — run it silently before saving.
+7. Review `AGENTS.md` — update if the changes affect anything documented there
+8. Commit: `feat(<skill-name>):` or `fix(<skill-name>):` or `docs(<skill-name>):` depending on the nature of the change, followed by a lowercase imperative description
 
 ### Deleting a skill
 
