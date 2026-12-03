@@ -62,6 +62,7 @@ A skill that explains its rules carries over to situations its author didn't ant
 - Are emphatic repetitions ("immediately", "do not pause", "never") standing in for a reason? One explanation usually does more than repeating the rule.
 - Are the assumptions a step depends on stated? For example, a step that auto-fixes and commits assumes the user owns the branch; does the skill say so?
 - Are reasons accurate and specific, rather than generic ("for best results", "to ensure quality")?
+- Does each list say whether it is complete or a set of examples? An unmarked list of examples reads as complete, and the agent stops at its edge.
 - Skip self-evident rules ("read the file before editing it"); flag only rules a capable newcomer would question.
 
 #### Trigger discoverability

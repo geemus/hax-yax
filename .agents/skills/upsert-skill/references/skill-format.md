@@ -137,6 +137,10 @@ Give the reason behind each rule that isn't self-evident. An agent that knows on
 
 A reason supplements an explicit action; it does not replace one. Keep the instruction concrete and add the reason next to it.
 
+### Say whether a list is complete
+
+Agents treat lists as complete unless told otherwise, so a list of examples silently becomes the boundary of what the agent considers. Mark examples as examples ("such as", "including but not limited to") and say what they have in common, so the agent can recognize cases that aren't listed. Mark a list as complete only when it really is, such as the set of valid commit types.
+
 ## Progressive Disclosure Levels
 
 | Level | Content | When loaded | Target size |
