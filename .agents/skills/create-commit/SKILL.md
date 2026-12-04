@@ -3,18 +3,18 @@ name: create-commit
 description: >
   Stages changes safely, generates a conventional-commit message from the diff,
   and blocks secrets or debug artifacts from being committed.
-  TRIGGER when: user asks to commit, save changes, stage files, write a commit
-  message, run git commit, check in my changes, or commit my work.
+  TRIGGER when: user asks to commit, save changes, write a commit message, run
+  git commit, check in my changes, or commit my work.
   DO NOT TRIGGER when: user asks to push, open a PR, or create a branch.
 license: Apache-2.0
 metadata:
   author: geemus
-  version: "1.4"
+  version: "1.5"
 ---
 
 # Create Commit
 
-Guides agents through safe, well-formed git commits. Stages files automatically (skipping secrets and artifacts), generates a conventional-commit message from the diff, and confirms before committing.
+Guides agents through safe, well-formed git commits. Stages files automatically (skipping secrets and artifacts), generates a conventional-commit message from the diff, shows it, and commits without asking — invoking the skill is the request to commit, and callers like `implement-plan` run it unattended. The one exception: if any file was skipped, the skill pauses for confirmation first (see step 5).
 
 ## Instructions
 
@@ -25,30 +25,37 @@ Guides agents through safe, well-formed git commits. Stages files automatically 
 ```
 git status
 git diff
+git diff --cached
+git branch --show-current
 ```
 
 If `git status` shows no changes (clean working tree), stop and tell the user: "Nothing to commit — the working tree is clean."
 
-Identify:
+**Respect existing staging.** If `git diff --cached` is non-empty, treat the existing index as the user's chosen commit: someone who staged a subset on purpose wants a focused commit, not all their changes. Run step 2 against the staged files only, skip step 3, and commit just those.
+
+**Check the branch.** Find the default branch with `git symbolic-ref --short refs/remotes/origin/HEAD` (strip the `origin/` prefix); if that fails, assume `main`. If the current branch is the default branch, include this warning in the step 5 report: "Committing directly to `<branch>`. If this work is headed for a PR, create a feature branch first." Warn but don't stop — some repos commit to the default branch on purpose, and creating a branch is out of this skill's scope.
+
+Otherwise, identify:
 - Modified, added, and deleted tracked files
 - Untracked files that are clearly part of the work (source files, config, docs in the project tree)
-- Files to **exclude**: binaries, build artifacts, generated files (e.g. `dist/`, `*.pyc`, `node_modules/`, `*.min.js`), lock files unless they changed intentionally
+- Files to **exclude** (untracked only — a tracked file is in the repo by choice): binaries, build artifacts, generated files (e.g. `dist/`, `*.pyc`, `node_modules/`, `*.min.js`). Include a lock file whenever its manifest (e.g. `package.json`, `Gemfile`) changed in the same work.
 
 If the untracked file set is ambiguous (many files, files that look auto-generated, or files outside the project's normal structure), list them and ask the user which to include before proceeding.
 
 ### 2. Detect secrets
 
-Before staging anything, scan all modified, added, and untracked files identified in step 1 for secret patterns. Read `references/secret-patterns.md` for the full pattern list.
+Before staging anything, scan for secret patterns: the full content of untracked files, and only the added lines (`git diff -U0`, or `git diff --cached -U0` for already-staged files) of tracked files. Scanning only added lines in tracked files keeps a pre-existing match, such as a test fixture key, from blocking every future change to that file. Read `references/secret-patterns.md` for the full pattern list and report format.
 
 If any match is found:
-- **Stop** — do not stage the affected file
-- Report the file path and the type of pattern matched
-- Suggest remediation (remove the value, use an environment variable, add the file to `.gitignore`)
-- Continue with the remaining safe files; do not abort the entire commit unless every file contains secrets
+- Do not stage the affected file (if it is already staged, unstage it with `git restore --staged <file>`)
+- Report it using the format in `references/secret-patterns.md`
+- Continue checking the remaining files; step 5 pauses before committing
 
 ### 3. Stage automatically
 
-Stage all safe files (those that passed step 2 and are not excluded artifacts) using individual `git add <file>` calls — never `git add .` or `git add -A`.
+Skip this step if the index already held the user's chosen files (see step 1).
+
+Stage all safe files (those that passed step 2 and are not excluded artifacts) using individual `git add <file>` calls — never `git add .`, `git add -A`, or a directory path — so files that skipped the secret and artifact checks can't slip into the commit.
 
 Report a brief summary:
 - Staged: list of files
@@ -70,9 +77,13 @@ Derive the message following [Conventional Commits](https://www.conventionalcomm
 <type>[optional scope]: <subject>
 
 [optional body]
+
+[optional footer]
 ```
 
-**Type** — pick the best fit:
+Follow the repo's own commit conventions first — check AGENTS.md/CLAUDE.md, commitlint config, and `git log --oneline -10`. Use the defaults below only when the repo defines none.
+
+**Type** — pick the best fit. Common types (not exhaustive; the spec allows others such as `perf`, `ci`, `build`, `style`):
 - `feat`: new feature or capability
 - `fix`: bug fix
 - `docs`: documentation only
@@ -80,31 +91,41 @@ Derive the message following [Conventional Commits](https://www.conventionalcomm
 - `test`: adding or updating tests
 - `chore`: maintenance, tooling, dependencies
 
-**Scope** — optional; use the skill name, component, or directory most affected (e.g. `feat(plan):`, `fix(skills):`).
+**Scope** — optional; use the skill name, component, or directory most affected (e.g. `feat(upsert-plan):`, `fix(skills):`).
 
 **Subject** — lowercase imperative mood, no trailing period, ≤72 characters.
 
 **Body** — include when the change is non-obvious: explain *why*, not *what*. Wrap at 72 characters.
 
+**Breaking changes** — append `!` after the type/scope (e.g. `feat(api)!:`) and add a `BREAKING CHANGE: <description>` footer.
+
 ### 5. Commit
 
-Display the proposed commit message to the user, then commit.
+Display the proposed commit message to the user, along with the step 3 summary and any default-branch warning from step 1.
+
+**If any file was skipped** (secret detected, artifact, or binary), ask the user to confirm before committing. A skip means the commit is partial: a skipped file may be one the rest of the change depends on (code that references a blocked config file, for example), and a flagged secret may be a false positive the user wants included after all. Commit only after the user confirms. If nothing was skipped, commit without asking.
+
+```
+git commit -m "<message>"
+```
+
+If `git commit` fails (e.g. a pre-commit hook rejects it), report the hook output. Never pass `--no-verify`. If the fix is mechanical (formatter output), re-stage and create a new commit — do not `--amend`, since the failed commit never happened. On success, report the short SHA and subject line so callers can confirm the result.
 
 ## Examples
 
 **Invocation:**
 ```
-/commit
+/create-commit
 ```
 
 **Feature addition:**
-> User has edited `.agents/skills/plan/SKILL.md` to add update mode.
+> User has edited `.agents/skills/upsert-plan/SKILL.md` to add update mode.
 
 ```
-feat(plan): add update mode for existing issues
+feat(upsert-plan): add update mode for existing issues
 
-Allows /plan to be invoked with an issue number or URL to edit an
-existing issue in place rather than always creating a new one.
+Allows /upsert-plan to be invoked with an issue number or URL to edit
+an existing issue in place rather than always creating a new one.
 ```
 
 **Bug fix:**
@@ -114,17 +135,29 @@ existing issue in place rather than always creating a new one.
 fix: correct typo and broken link in AGENTS.md
 ```
 
-**Secret detected — partial commit:**
-> User runs `/commit`; one file contains a hardcoded database password.
+**Secret detected — paused for confirmation:**
+> User runs `/create-commit`; one file contains a hardcoded database password.
 
 ```
 Staged: src/api/client.py, README.md
 Skipped:
-  - config/local.env  [BLOCKED: explicit secret assignment on line 4]
-    Fix: remove DB_PASSWORD value; reference $DB_PASSWORD instead,
-    or add config/local.env to .gitignore
+  BLOCKED: config/local.env
+  Reason: explicit secret assignment detected on line 4
+  Fix: Remove the value from the file. Options:
+    - Store in an environment variable and reference it as $DB_PASSWORD
+    - Add the file to .gitignore if it must exist locally
+    - Use a secrets manager (e.g. Vault, AWS Secrets Manager)
 
 Commit message:
   feat(api): add client module
+
+1 file was skipped. Commit the staged files without it?
 ```
 
+**Successful commit on the default branch:**
+```
+Staged: src/api/client.py
+Warning: committing directly to `main`. If this work is headed for a PR, create a feature branch first.
+
+Committed a1b2c3d feat(api): add retry to client requests
+```

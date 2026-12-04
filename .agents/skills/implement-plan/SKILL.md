@@ -15,7 +15,7 @@ description: >
 license: Apache-2.0
 metadata:
   author: geemus
-  version: "1.4"
+  version: "1.5"
 ---
 
 # Implement Plan
@@ -65,7 +65,7 @@ After all tasks are implemented, write a brief summary of what was done, then im
 
 ### 4. Commit via create-commit
 
-Immediately after all tasks are complete, invoke the `create-commit` skill (`/commit`) — do not pause, summarize and stop, or ask for confirmation. Proceed directly.
+Immediately after all tasks are complete, invoke the `create-commit` skill (`/create-commit`) — do not pause, summarize and stop, or ask for confirmation. Proceed directly. The one exception is `create-commit`'s own pause: if it skips a file (a detected secret, an artifact, or a binary), it asks the user before committing, because the commit would be partial. Wait for that answer rather than overriding it.
 
 Wait for the commit to succeed, then proceed immediately to step 5. If `create-commit` reports nothing to commit, note this and proceed immediately to step 5 — do not stop.
 
@@ -214,7 +214,7 @@ All validation commands pass. Proceeding to step 7 (open PR).
 Step 3 — implementing 4 tasks, deferring all lint/test runs to step 6.
 [task 1 done] [task 2 done] [task 3 done] [task 4 done]
 
-Step 4 — /commit
+Step 4 — /create-commit
 Step 5 — /review-pr claude/implement-plan-126 (no blocking findings)
 Step 6 — lint + typecheck + tests on final state (all pass)
 Step 7 — opening PR
