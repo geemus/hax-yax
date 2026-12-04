@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/); versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased] — 2026-12-04
+
+### Changed
+
+- Removed `version` from `.claude-plugin/plugin.json`. Claude Code now versions the plugin by commit SHA, so installs with auto-update turned on pick up every push to `main`. Before, the pinned `1.0.0` kept installs on their cached copy until someone bumped the version by hand. Each skill still tracks its own `metadata.version`.
+
 ## [Unreleased] — 2026-12-03
 
 ### Changed
