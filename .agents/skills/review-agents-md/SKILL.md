@@ -14,7 +14,7 @@ description: >
 license: Apache-2.0
 metadata:
   author: geemus
-  version: "1.3"
+  version: "1.4"
 ---
 
 # Review AGENTS.md
@@ -53,15 +53,15 @@ The six dimensions are:
 
 #### Completeness
 
-Does the file cover all essential topics an agent needs to operate correctly? Flag missing sections as `suggestion` unless their absence would cause unsafe or incorrect agent behavior, in which case use `issue [blocking]`.
+Does the file cover all essential topics an agent needs to operate correctly? Flag missing sections as `suggestion` unless their absence would cause unsafe or incorrect agent behavior, in which case use `issue (blocking)`.
 
 #### Accuracy (cross-referencing)
 
-Do all references in the file point to things that actually exist? Surface ambiguous results (external tools, generated files) as `question` or `suggestion`, not `issue [blocking]`, unless a path is clearly wrong.
+Do all references in the file point to things that actually exist? Surface ambiguous results (external tools, generated files) as `question` or `suggestion`, not `issue (blocking)`, unless a path is clearly wrong.
 
 #### Agent-friendliness
 
-Can an agent follow the instructions without human interpretation? Flag ambiguity that could cause unsafe or conflicting behavior as `issue [blocking]`; vague guidance that reduces consistency as `suggestion`.
+Can an agent follow the instructions without human interpretation? Flag ambiguity that could cause unsafe or conflicting behavior as `issue (blocking)`; vague guidance that reduces consistency as `suggestion`.
 
 #### Freshness
 
@@ -69,7 +69,7 @@ Does the documented state match the actual repository? Flag stale references (do
 
 #### Scope coherence
 
-Is the file focused on agent guidance, or does it duplicate README/CHANGELOG content or serve a mixed audience? Flag content that actively misleads an agent as `issue [blocking]`; content that belongs elsewhere as `suggestion`.
+Is the file focused on agent guidance, or does it duplicate README/CHANGELOG content or serve a mixed audience? Flag content that actively misleads an agent as `issue (blocking)`; content that belongs elsewhere as `suggestion`.
 
 #### Leanness
 
@@ -79,7 +79,7 @@ Distinguish severities by intent:
 
 - **`suggestion`** — *pointer preferred*: section could collapse to a one-line pointer to the authoritative source, but the full prose is defensible
 - **`issue`** — *verbatim duplicate*: section repeats source documentation verbatim or near-verbatim, creating two places to maintain
-- **`issue [blocking]`** — *bloat impairs usability* (rare): accumulated duplication has grown the file to the point that an agent struggles to locate actionable guidance
+- **`issue (blocking)`** — *bloat impairs usability* (rare): accumulated duplication has grown the file to the point that an agent struggles to locate actionable guidance
 
 ### 4. Format all findings with format-review-comments
 
@@ -87,14 +87,12 @@ Apply the `format-review-comments` skill to every comment. Choose the label that
 
 | Situation | Recommended label |
 |-----------|------------------|
-| Causes incorrect or unsafe agent behavior | `issue [blocking]` |
+| Causes incorrect or unsafe agent behavior | `issue (blocking)` |
 | Strong improvement | `suggestion` |
 | Minor style or wording | `nitpick` |
 | Ambiguous reference that may or may not be wrong | `question` |
 | Small unambiguous fix | `todo` |
 | Informational only | `note` |
-
-Do not write `praise` comments. Omit positive findings entirely.
 
 ### 5. Suggest inline fixes for unambiguous findings
 

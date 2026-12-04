@@ -14,7 +14,7 @@ description: >
 license: Apache-2.0
 metadata:
   author: geemus
-  version: "1.9"
+  version: "1.10"
 ---
 
 # Review PR
@@ -92,14 +92,12 @@ Apply the `format-review-comments` skill to every comment you write. Choose the 
 
 | Situation | Recommended label |
 |-----------|------------------|
-| Must be fixed before merge | `issue [blocking]` |
+| Must be fixed before merge | `issue (blocking)` |
 | Strong recommendation | `suggestion` |
 | Minor style or preference | `nitpick` |
 | Needs clarification | `question` |
 | Small unambiguous fix | `todo` |
 | Informational only | `note` |
-
-Do not write `praise` comments. Omit positive findings entirely — they add tokens without actionable content.
 
 For the full label and decoration reference, read `../format-review-comments/references/conventional-comments-spec.md`.
 
@@ -124,7 +122,7 @@ Refine before acting on any finding, so the text the user sees, the fixes you ma
 
 After presenting findings and the summary:
 
-- **Actionable findings** (`issue [blocking]`, `suggestion`, `nitpick`, `todo`): the next step depends on who wrote the change.
+- **Actionable findings** (`issue (blocking)`, `suggestion`, `nitpick`, `todo`): the next step depends on who wrote the change.
   - **The user's own change** (a local branch, or a PR whose author matches `gh api user --jq .login`): fix each finding immediately using the available tools, then invoke the `create-commit` skill to commit all fixes together. Do not proceed until all actionable findings are resolved.
   - **Someone else's PR:** do not change or commit to their branch. Offer to post the findings as comments, following step 8.
 - **Notes** (`note`): surface to the user as informational; no action required.
@@ -165,7 +163,7 @@ The agent will run `git diff main..feature/my-branch` to obtain the diff.
 
 **Sample output (logic finding):**
 ```
-issue [blocking]: `processItems` dereferences `items[0]` before checking that the slice is non-empty — this will panic on an empty input
+issue (blocking): `processItems` dereferences `items[0]` before checking that the slice is non-empty — this will panic on an empty input
 
 Add a length guard before the dereference:
 if len(items) == 0 {

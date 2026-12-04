@@ -15,7 +15,7 @@ description: >
 license: Apache-2.0
 metadata:
   author: geemus
-  version: "1.3"
+  version: "1.4"
 ---
 
 # Implement Plan
@@ -177,7 +177,7 @@ Ready to implement these 8 tasks. Proceed?
 **Sample blocking-finding fix:**
 ```
 review-pr found 1 blocking issue:
-  issue [blocking]: `SKILL.md` frontmatter is missing the required `name` field
+  issue (blocking): `SKILL.md` frontmatter is missing the required `name` field
 
 Fixing automatically…
 [edits file]
