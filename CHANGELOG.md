@@ -6,6 +6,7 @@ All notable changes to this project are documented here. Format follows [Keep a 
 
 ### Changed
 
+- `review-pr` v1.8: reword the attribution line for comments the user approved to `🤝 Drafted with <agent>, reviewed and posted by me`. The agent helps draft and revise, but the user does the final review and posts. The line for comments the user didn't review is unchanged, so the two lines now differ in who posted the comment.
 - Removed `version` from `.claude-plugin/plugin.json`. Claude Code now versions the plugin by commit SHA, so installs with auto-update turned on pick up every push to `main`. Before, the pinned `1.0.0` kept installs on their cached copy until someone bumped the version by hand. Each skill still tracks its own `metadata.version`.
 
 ## [Unreleased] — 2026-12-03
