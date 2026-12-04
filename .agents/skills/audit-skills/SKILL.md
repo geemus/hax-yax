@@ -15,7 +15,7 @@ description: >
 license: Apache-2.0
 metadata:
   author: geemus
-  version: "1.2"
+  version: "1.3"
 ---
 
 # Audit Skills
@@ -86,7 +86,7 @@ Present findings in this order, as specified in `references/checks.md` under **R
 3. **Coverage Map** — rendered table showing workflow stages vs. skills (see `references/checks.md` for format)
 4. **Overall Summary** — counts: skills audited, auto-fixes applied, findings by severity
 
-Format every reported finding with the `format-review-comments` skill. Use severity labels: `issue [blocking]` for structural violations that will break agent behavior, `suggestion` for quality improvements, `nitpick` for style issues.
+Format every reported finding with the `format-review-comments` skill. Use severity labels: `issue (blocking)` for structural violations that will break agent behavior, `suggestion` for quality improvements, `nitpick` for style issues.
 
 Apply the `refine-prose` skill to the full report before presenting it. Then present the full report to the user.
 
@@ -129,7 +129,7 @@ health report.
 **Sample structural finding:**
 
 ```
-issue [blocking](review-skill): name field does not match directory
+issue (blocking): `review-skill` name field does not match directory
 
 The `name` frontmatter field reads "review_skill" but the directory is
 named "review-skill". Rename the frontmatter value to "review-skill".

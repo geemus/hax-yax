@@ -12,17 +12,17 @@ Run these checks on every skill discovered via `Glob: .agents/skills/*/SKILL.md`
 
 | Check | Severity | Auto-fix? |
 |-------|----------|-----------|
-| `name` field is present in frontmatter | issue [blocking] | No |
-| `name` field is non-empty | issue [blocking] | No |
-| `name` value matches the parent directory name exactly | issue [blocking] | No |
-| `description` field is present in frontmatter | issue [blocking] | No |
-| `description` field is non-empty | issue [blocking] | No |
+| `name` field is present in frontmatter | issue (blocking) | No |
+| `name` field is non-empty | issue (blocking) | No |
+| `name` value matches the parent directory name exactly | issue (blocking) | No |
+| `description` field is present in frontmatter | issue (blocking) | No |
+| `description` field is non-empty | issue (blocking) | No |
 
 ### Description Quality Checks
 
 | Check | Severity | Auto-fix? |
 |-------|----------|-----------|
-| `description` is 1024 characters or fewer | issue [blocking] | No — report and ask user to shorten |
+| `description` is 1024 characters or fewer | issue (blocking) | No — report and ask user to shorten |
 | `description` opens with an action verb in third person (e.g., "Produces", "Manages", "Stages") | suggestion | No |
 | `description` includes a "when to invoke" condition (`Use when`, `TRIGGER when`, or equivalent phrase) | suggestion | No |
 | When skill scope overlaps with another skill, `description` includes `TRIGGER when` and `DO NOT TRIGGER when` disambiguation lines | suggestion | No |
@@ -61,7 +61,7 @@ Run these checks after all skills have been read. They require comparing skills 
 2. Normalize: lowercase, strip punctuation, collapse whitespace.
 3. Flag any two skills where one skill's normalized trigger phrase is an exact match or a substring of another skill's normalized trigger phrase.
 
-**Severity:** `suggestion` for partial overlaps; `issue [blocking]` for exact matches with no disambiguation.
+**Severity:** `suggestion` for partial overlaps; `issue (blocking)` for exact matches with no disambiguation.
 
 ### Redundancy
 
@@ -109,7 +109,7 @@ Run these checks after all skills have been read. They require comparing skills 
 2. For each reference, check that `.agents/skills/<referenced-skill>/SKILL.md` exists. Flag missing skills as `bug`.
 3. Identify sequential skill chains (skill A's output is skill B's input) and check whether a coordinating skill exists. Flag missing glue as `suggestion`.
 
-**Severity:** `issue [blocking]` for missing referenced skills; `suggestion` for missing coordination
+**Severity:** `issue (blocking)` for missing referenced skills; `suggestion` for missing coordination
 
 ### Naming Consistency
 

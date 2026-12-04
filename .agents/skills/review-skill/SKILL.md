@@ -16,7 +16,7 @@ description: >
 license: Apache-2.0
 metadata:
   author: geemus
-  version: "1.3"
+  version: "1.4"
 ---
 
 # Review Skill
@@ -98,11 +98,11 @@ A skill that explains its rules carries over to situations its author didn't ant
 
 When presenting multiple findings, prefix each with a letter (a., b., c., …) so individual items can be referenced by letter.
 
-Apply the `format-review-comments` skill to every comment. Do not write `praise` comments — omit positive findings entirely, as they add tokens without actionable content. Choose the label that matches the severity and intent:
+Apply the `format-review-comments` skill to every comment. Choose the label that matches the severity and intent:
 
 | Situation | Recommended label |
 |-----------|------------------|
-| Blocks reliable agent use | `issue [blocking]` |
+| Blocks reliable agent use | `issue (blocking)` |
 | Strong improvement | `suggestion` |
 | Minor style or wording | `nitpick` |
 | Needs clarification | `question` |
@@ -147,7 +147,7 @@ Skill directory `.agents/skills/nonexistent/` not found. Provide a valid skill n
 
 **Sample output — instruction clarity finding:**
 ```
-issue [blocking]: step 3 says "process the results appropriately" without defining what appropriate means — an agent will make inconsistent choices
+issue (blocking): step 3 says "process the results appropriately" without defining what appropriate means — an agent will make inconsistent choices
 
 Replace with explicit instructions:
 > 3. For each result, extract the `title` and `url` fields and write them as a Markdown list item: `- [title](url)`

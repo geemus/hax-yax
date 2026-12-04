@@ -1,39 +1,42 @@
-# Conventional Comments — Full Specification
+# Conventional Comments — Specification
 
-Source: [conventionalcomments.org](https://conventionalcomments.org/)
+Source: [conventionalcomments.org](https://conventionalcomments.org/). This file follows the standard. The only addition is the rule on `praise` (see [Praise](#praise)), which is marked *(house)*.
 
 ## Format
 
 ```
-label [decorations]: subject
+<label> (decorations): <subject>
 
-[body]
-
-[discussion reference]
+[discussion]
 ```
 
-Every part after `label` is optional, but `subject` should almost always be present.
+- **label** — the kind of comment (see [Labels](#labels))
+- **decorations** — optional; in parentheses, comma-separated with no space after the comma, e.g. `(non-blocking)` or `(test,if-minor)`
+- **subject** — the main message; keep it to one line
+- **discussion** — optional; reasoning, context, and next steps, separated from the subject by a blank line. Link related issues or discussions here.
 
 ---
 
 ## Labels
 
+The standard recommends the labels below. It also lets you depart from the list when that helps, but stick to it so that comments read the same across skills.
+
 ### `praise`
-Highlights something positive about the code or design. Never blocking. Use to acknowledge good work and encourage the author.
+Highlights something positive. Never write false praise. Omitted by default in this repo *(house)*; see [Praise](#praise).
 
 ```
 praise: elegant use of the iterator pattern here
 ```
 
 ### `nitpick`
-A minor style, naming, or preference issue that does not affect correctness. Non-blocking by default. The author may address it at their discretion.
+A trivial request based on preference. Non-blocking by nature.
 
 ```
 nitpick: variable name `tmp` could be more descriptive
 ```
 
 ### `suggestion`
-Proposes a concrete improvement. Non-blocking by default; the author should consider it but is not required to act. Include enough detail for the author to evaluate the trade-off.
+Proposes an improvement. Say what to change and why it is better. A patch, or a `(blocking)` or `(non-blocking)` decoration, makes the intent clearer.
 
 ```
 suggestion: consider caching this result — it's computed on every render
@@ -42,96 +45,107 @@ You could memoize with `useMemo` keyed on `userId`.
 ```
 
 ### `issue`
-Points out a problem that must be addressed before merging. **Blocking by default.** Be specific about what is wrong and, where possible, how to fix it.
+Points out a specific problem, whether users would see it or not. Pair it with a suggested fix, either in the discussion or as a separate `suggestion`. If you aren't sure a problem exists, write a `question` instead.
 
 ```
-issue: this loop will run indefinitely if `items` is empty; add a guard or change the condition
+issue (blocking): this loop never terminates when `items` is empty
+
+Guard with `if len(items) == 0 { return }` before the loop.
 ```
 
 ### `todo`
-A small, clearly scoped task the author should complete. Usually non-blocking unless decorated. Distinct from `issue` in that it is unambiguous and easy to execute.
+A small, trivial, but necessary change. The separate label tells the author it needs less thought than an `issue` or `suggestion`.
 
 ```
 todo: remove this debug log before merging
 ```
 
 ### `question`
-Requests clarification without implying anything is wrong. Non-blocking. The author should answer but is not required to change code.
+Raises a possible concern you aren't sure is relevant. Asking the author to clarify or look into it often settles it quickly.
 
 ```
 question: is this intentionally case-sensitive, or should we normalise to lowercase first?
 ```
 
 ### `thought`
-Shares an idea or observation that doesn't warrant any action. Non-blocking. Use when you want to surface a consideration without creating pressure to act.
+An idea that came up during the review. Non-blocking by nature. It can lead to follow-up work or mentoring.
 
 ```
 thought: if we ever need to support multiple currencies, this will need to change — not a concern now
 ```
 
 ### `chore`
-Routine housekeeping: rename, reformat, move, update a comment. Non-blocking by default.
+A simple task that must be done before the work can be accepted, usually part of a shared process such as updating a changelog or running a release check. Link to the process so the author knows how to complete it.
 
 ```
-chore: update the docstring to reflect the new parameter name
+chore: add an entry to CHANGELOG.md — see "Changelog" in CONTRIBUTING.md
 ```
 
 ### `note`
-Provides context or information the author or reviewer may find useful. Non-blocking; no action required.
+Highlights something the reader should know. Always non-blocking.
 
 ```
 note: this mirrors the pattern used in `auth/middleware.go` — keeping it consistent is intentional
+```
+
+### Optional expressive labels
+
+The standard also offers these more specific labels. Use one only when it fits better than the core label it narrows.
+
+| Label | Like | Use when |
+|-------|------|----------|
+| `typo` | `todo` | The problem is a misspelling |
+| `polish` | `suggestion` | Nothing is wrong, but the quality can be improved right away |
+| `quibble` | `nitpick` | Interchangeable with `nitpick` |
+
+```
+typo: s/recieve/receive/
 ```
 
 ---
 
 ## Decorations
 
-Decorations appear in brackets immediately after the label, comma-separated.
+The standard defines three decorations:
 
 | Decoration | Meaning |
 |------------|---------|
-| `blocking` | Must be resolved before the PR can merge (overrides a label's default) |
-| `non-blocking` | Does not need to be resolved before merging (overrides a label's default) |
-| `if-minor` | Blocking only if the change required is small; author's call |
-| `security` | Has security implications; treat with extra care |
-| `performance` | Relates to performance or efficiency |
-| `accessibility` | Relates to a11y concerns |
+| `blocking` | Should prevent the work from being accepted until resolved |
+| `non-blocking` | Should not prevent the work from being accepted |
+| `if-minor` | The author should resolve it only if the change turns out to be minor or trivial |
+
+### Blocking status
+
+The standard sets no default blocking status for any label except `nitpick`, `thought`, and `note`, which are always non-blocking. Each team decides its own default, so readers can't infer the status from the label alone. When it matters whether a comment must be resolved before the work is accepted, say so with `(blocking)` or `(non-blocking)`. This applies especially to `issue`, `suggestion`, `todo`, and `chore`.
+
+### Topic decorations
+
+The standard lets you add topic decorations, such as `(security)`, `(test)`, or `(ux)`, as long as the set stays small and unambiguous. Too many decorations on one comment make it harder to read. Add one only when it changes how the reader should treat the comment, for example to flag a security risk for extra scrutiny.
 
 ### Combining decorations
 
 ```
-issue [non-blocking, if-minor]: variable shadowing — harmless here, but can confuse readers
+suggestion (test,if-minor): add a case for an empty input
 ```
 
 ```
-suggestion [blocking, security]: user input is interpolated directly into the SQL query — use a parameterised query instead
+issue (security,blocking): user input is interpolated directly into the SQL query
+
+Use a parameterised query instead.
 ```
+
+Don't combine decorations that cancel each other out, such as `blocking` with `non-blocking`. `non-blocking` with `if-minor` also says nothing more than `non-blocking` alone.
 
 ---
 
-## Blocking vs. non-blocking defaults
+## Praise
 
-| Label | Default |
-|-------|---------|
-| `praise` | non-blocking |
-| `nitpick` | non-blocking |
-| `suggestion` | non-blocking |
-| `issue` | **blocking** |
-| `todo` | non-blocking |
-| `question` | non-blocking |
-| `thought` | non-blocking |
-| `chore` | non-blocking |
-| `note` | non-blocking |
-
-Use `[blocking]` or `[non-blocking]` decorations to override the default.
+*(House rule.)* The standard encourages at least one `praise` per review. Skills in this repo leave it out by default: their output is read by agents and busy reviewers, and praise uses up their attention without asking for any action. Write `praise` only when the user or the calling skill asks for it. When you do, keep it sincere and specific.
 
 ---
 
 ## Tips
 
-- Keep the **subject** to one line; move elaboration to the **body**.
-- A comment without a label is ambiguous — always label.
-- Prefer `suggestion` over `issue` when you are not certain something is wrong.
-- Use `praise` freely; positive signals are as useful as critical ones.
-- When a comment references an external discussion, link it at the end of the body.
+- Keep the subject to one line; put the detail in the discussion.
+- Always label a comment. A comment without a label is ambiguous.
+- If you aren't sure a problem exists, ask a `question` rather than raise an `issue`.

@@ -12,7 +12,7 @@ description: >
 license: Apache-2.0
 metadata:
   author: geemus
-  version: "1.2"
+  version: "1.3"
 ---
 
 # Upsert AGENTS.md
@@ -150,7 +150,7 @@ After confirmation, write the file to the target path. In **update mode**, overw
 
 ### 8. Validate with review-agents-md
 
-Run the `review-agents-md` skill on the file just written. If it surfaces any `issue [blocking]` findings, address them immediately and re-write the file. Surface `suggestion` findings to the user as follow-up opportunities; do not block.
+Run the `review-agents-md` skill on the file just written. If it surfaces any `issue (blocking)` findings, address them immediately and re-write the file. Surface `suggestion` findings to the user as follow-up opportunities; do not block.
 
 ### 9. Commit
 

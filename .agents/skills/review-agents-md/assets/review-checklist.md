@@ -17,7 +17,7 @@ Does the file cover every topic an agent needs to operate correctly?
 - [ ] **Environment / setup** — mentions required dependencies or environment variables where applicable
 
 **Severity guidance:**
-- Missing section that would cause unsafe or incorrect agent behavior → `issue [blocking]`
+- Missing section that would cause unsafe or incorrect agent behavior → `issue (blocking)`
 - Missing section that would cause suboptimal but recoverable behavior → `suggestion`
 
 ---
@@ -65,7 +65,7 @@ Can an agent follow the instructions without human interpretation?
 - [ ] **No ambiguous sections** — no passage where two agents would make different decisions
 
 **Severity guidance:**
-- Ambiguity that could cause unsafe or conflicting behavior → `issue [blocking]`
+- Ambiguity that could cause unsafe or conflicting behavior → `issue (blocking)`
 - Vague guidance that reduces consistency → `suggestion`
 - Style or phrasing that could be clearer → `nitpick`
 
@@ -96,7 +96,7 @@ Is the file focused on agent guidance?
 - [ ] **Appropriate depth** — sections are detailed enough for agent use but not padded with background that agents do not need
 
 **Severity guidance:**
-- Content that actively misleads an agent → `issue [blocking]`
+- Content that actively misleads an agent → `issue (blocking)`
 - Content that belongs in another file → `suggestion`
 - Redundant or padded content → `nitpick`
 
@@ -129,7 +129,7 @@ See the doc comment for `Foo` at `src/foo.ts`.
 
 - **`suggestion`** — *pointer preferred*: section could be a one-line pointer to source documentation, but the full prose is defensible (e.g. provides agent-specific framing, summarizes for quick reference)
 - **`issue`** — *verbatim duplicate*: section repeats source documentation verbatim or near-verbatim, creating two places to maintain the same information
-- **`issue [blocking]`** — *bloat impairs usability* (rare): the file has grown so large from accumulated duplication that an agent struggles to locate actionable guidance
+- **`issue (blocking)`** — *bloat impairs usability* (rare): the file has grown so large from accumulated duplication that an agent struggles to locate actionable guidance
 
 ### What is not a leanness finding
 

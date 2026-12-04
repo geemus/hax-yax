@@ -13,7 +13,7 @@ description: >
 license: Apache-2.0
 metadata:
   author: geemus
-  version: "1.2"
+  version: "1.3"
 ---
 
 # Review Plan
@@ -85,11 +85,11 @@ Work through every dimension in order. Note findings for each. Only skip a dimen
 
 When presenting multiple findings, prefix each with a letter (a., b., c., …) so individual items can be referenced by letter.
 
-Apply the `format-review-comments` skill to every comment. Do not write `praise` comments — omit positive findings entirely. Choose the label that matches the severity and intent:
+Apply the `format-review-comments` skill to every comment. Choose the label that matches the severity and intent:
 
 | Situation | Recommended label |
 |-----------|------------------|
-| Blocks reliable execution | `issue [blocking]` |
+| Blocks reliable execution | `issue (blocking)` |
 | Strong improvement | `suggestion` |
 | Minor wording or style | `nitpick` |
 | Needs clarification | `question` |
@@ -111,7 +111,7 @@ Format the summary as a `note` conventional comment.
 
 After presenting findings and the summary:
 
-- **Actionable findings** (`issue [blocking]`, `suggestion`, `nitpick`, `todo`): apply each fix directly to the plan (edit the issue body or in-context draft as appropriate).
+- **Actionable findings** (`issue (blocking)`, `suggestion`, `nitpick`, `todo`): apply each fix directly to the plan (edit the issue body or in-context draft as appropriate).
 - **Notes** (`note`): surface to the user as informational; no action required.
 - **Questions** (`question`): ask the user for clarification before proceeding.
 
@@ -139,7 +139,7 @@ The agent uses the plan text already present in the conversation.
 
 **Sample output — task actionability finding:**
 ```
-issue [blocking]: "Improve the API layer" is not actionable — it has no bounded deliverable, so an agent cannot determine when the task is complete
+issue (blocking): "Improve the API layer" is not actionable — it has no bounded deliverable, so an agent cannot determine when the task is complete
 
 Rewrite as a concrete task:
 - [ ] Add rate-limit middleware to all `/api/v1` routes returning HTTP 429 on threshold breach
