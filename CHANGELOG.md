@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/); versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased] — 2026-12-04
+
+### Changed
+
+- `review-pr` v1.8: reword the attribution line for comments the user approved to `🤝 Drafted with <agent>, reviewed and posted by me`. The agent helps draft and revise, but the user does the final review and posts. The line for comments the user didn't review is unchanged, so the two lines now differ in who posted the comment.
+
 ## [Unreleased] — 2026-12-03
 
 ### Changed

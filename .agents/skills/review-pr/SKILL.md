@@ -14,7 +14,7 @@ description: >
 license: Apache-2.0
 metadata:
   author: geemus
-  version: "1.7"
+  version: "1.8"
 ---
 
 # Review PR
@@ -136,8 +136,8 @@ When the user asks you to post:
 
 1. **Draft first.** Show the exact text of each comment and where it will go: inline on a file and line range, or as a general PR comment. Post only after the user approves.
 2. **Prefer inline comments** for code in the diff, so the author can reply in place and resolve the thread. GitHub accepts inline comments only on lines in the diff. Use a general comment for feedback about the whole PR or about code outside the diff.
-3. **Start each comment with an attribution line** that names the agent you run in and says whether the user reviewed the text:
-   - `🤖 Posted by [Claude Code](https://claude.com/claude-code) after my review` when the user approved the exact text.
+3. **Start each comment with an attribution line** that names the agent you run in and says who posted the comment: the user after reviewing it, or the agent without review. Replace Claude Code in these examples with the agent you run in:
+   - `🤝 Drafted with [Claude Code](https://claude.com/claude-code), reviewed and posted by me` when the user approved the exact text.
    - `🤖 Posted by [Claude Code](https://claude.com/claude-code) without my review` when they didn't.
 
    If the user's own instructions (such as a personal CLAUDE.md) define an attribution line, use theirs.
