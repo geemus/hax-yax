@@ -11,7 +11,7 @@ description: >
 license: Apache-2.0
 metadata:
   author: geemus
-  version: "2.5"
+  version: "2.6"
 ---
 
 # Upsert Plan
@@ -129,7 +129,7 @@ c. removed: Open Questions — all questions resolved by codebase survey
 
 Use `added`, `revised`, or `removed` as the label; write the subject as `<Section name> — <one-sentence description of what changed and why>`. Compose it now, not after the issue is updated, so it gets the same refinement and approval as the plan.
 
-Invoke the `refine-prose` skill (`/refine-prose`) on the full plan draft and, in update mode, the change-summary comment. Run it silently and carry the refined text forward — do not present the pre-refinement draft. When `refine-prose` returns, immediately continue to step 9 — do not stop or wait for user input.
+Invoke the `refine-prose` skill (`/refine-prose`) on the full plan draft and, in update mode, the change-summary comment. Carry the refined text forward to step 9; don't present the pre-refinement draft.
 
 ### 9. Present the plan
 

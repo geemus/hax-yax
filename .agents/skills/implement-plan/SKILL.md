@@ -15,7 +15,7 @@ description: >
 license: Apache-2.0
 metadata:
   author: geemus
-  version: "1.2"
+  version: "1.3"
 ---
 
 # Implement Plan
@@ -126,7 +126,7 @@ Closes #<plan-issue-number>
 <bulleted checklist of how to verify the changes>
 ```
 
-Before creating the PR, apply the `refine-prose` skill to the Summary and Test plan prose. Leave the title format, the `Closes #<plan-issue-number>` line, and any code or commands unchanged. The PR appears under the user's account and reviewers read it first. Run it silently — do not announce the refinement step. When `refine-prose` returns, create the PR immediately — do not stop or wait for user input.
+Before creating the PR, apply the `refine-prose` skill to the Summary and Test plan prose. Leave the title format, the `Closes #<plan-issue-number>` line, and any code or commands unchanged. The PR appears under the user's account and reviewers read it first. Then create the PR with the refined text.
 
 Report the PR URL to the user.
 

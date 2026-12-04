@@ -14,7 +14,7 @@ description: >
 license: Apache-2.0
 metadata:
   author: geemus
-  version: "1.8"
+  version: "1.9"
 ---
 
 # Review PR
@@ -116,7 +116,7 @@ Format the summary as a `note` conventional comment.
 
 ### 6. Refine prose
 
-Apply the `refine-prose` skill to the review summary and all comments. Run it silently — do not announce the refinement step. When `refine-prose` returns, immediately present all findings and the summary to the user — do not stop or wait for user input.
+Apply the `refine-prose` skill to the review summary and all comments. Then present all findings and the summary to the user.
 
 Refine before acting on any finding, so the text the user sees, the fixes you make, and any comments offered for posting all start from the same polished wording.
 
