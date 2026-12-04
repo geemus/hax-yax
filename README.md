@@ -38,6 +38,10 @@ claude plugin install https://github.com/geemus/hax-yax
 
 Skills are registered under the `hax-yax` namespace (e.g. `/hax-yax:upsert-plan`). Run `/help` inside Claude Code to see all available commands.
 
+#### Updates
+
+The plugin manifest sets no `version`, so Claude Code identifies each install by the commit it came from. Every push to `main` counts as a new version. If the plugin came from a marketplace with auto-update turned on (`/plugin` > **Marketplaces**), new commits install in the background, and `/reload-plugins` or a restart loads them. Otherwise, run `claude plugin update hax-yax@<marketplace>`.
+
 ### Standalone Claude Code use
 
 If you already have the repository checked out and want skills available without the plugin namespace, the `.claude/skills` symlink points to `.agents/skills/` for direct discovery by Claude Code:
