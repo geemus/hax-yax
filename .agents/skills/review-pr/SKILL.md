@@ -14,7 +14,7 @@ description: >
 license: Apache-2.0
 metadata:
   author: geemus
-  version: "1.7"
+  version: "1.8"
 ---
 
 # Review PR
@@ -114,7 +114,13 @@ After the per-comment feedback, write a brief summary (3–7 sentences) covering
 
 Format the summary as a `note` conventional comment.
 
-### 6. Process findings
+### 6. Refine prose
+
+Apply the `refine-prose` skill to the review summary and all comments. Run it silently — do not announce the refinement step. When `refine-prose` returns, immediately present all findings and the summary to the user — do not stop or wait for user input.
+
+Refine before acting on any finding, so the text the user sees, the fixes you make, and any comments offered for posting all start from the same polished wording.
+
+### 7. Process findings
 
 After presenting findings and the summary:
 
@@ -124,17 +130,13 @@ After presenting findings and the summary:
 - **Notes** (`note`): surface to the user as informational; no action required.
 - **Questions** (`question`): ask the user for clarification before proceeding.
 
-### 7. Refine prose
-
-Apply the `refine-prose` skill to the review summary and all comments before posting. Run it silently — do not announce the refinement step. When `refine-prose` returns, immediately present all findings and the summary to the user — do not stop or wait for user input.
-
 ### 8. Post comments (only when asked)
 
 Post nothing unless the user asks. Comments you post through `gh` appear under the user's account, so readers assume the user wrote them. GitHub also sends notifications as soon as a comment posts, so deleting it later doesn't undo it.
 
 When the user asks you to post:
 
-1. **Draft first.** Show the exact text of each comment and where it will go: inline on a file and line range, or as a general PR comment. Post only after the user approves.
+1. **Draft first.** Show the exact text of each comment and where it will go: inline on a file and line range, or as a general PR comment. Post only after the user approves. If drafting changes a comment's wording (for example, splitting or rewording a finding to fit an inline comment), apply the `refine-prose` skill to the changed text before showing the draft, since the user approves what gets posted, not what step 6 refined.
 2. **Prefer inline comments** for code in the diff, so the author can reply in place and resolve the thread. GitHub accepts inline comments only on lines in the diff. Use a general comment for feedback about the whole PR or about code outside the diff.
 3. **Start each comment with an attribution line** that names the agent you run in and says whether the user reviewed the text:
    - `🤖 Posted by [Claude Code](https://claude.com/claude-code) after my review` when the user approved the exact text.

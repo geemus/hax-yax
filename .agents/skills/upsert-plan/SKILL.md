@@ -11,7 +11,7 @@ description: >
 license: Apache-2.0
 metadata:
   author: geemus
-  version: "2.4"
+  version: "2.5"
 ---
 
 # Upsert Plan
@@ -119,11 +119,23 @@ Invoke the `review-plan` skill on the current plan draft. `review-plan` will aut
 
 ### 8. Refine prose
 
-Invoke the `refine-prose` skill (`/refine-prose`) on the full plan draft. Run it silently and carry the refined text forward — do not present the pre-refinement draft. When `refine-prose` returns, immediately continue to step 9 — do not stop or wait for user input.
+**Update mode:** first compose the change-summary comment, covering only sections that changed. Format each changed section as a conventional comment in a lettered list:
+
+```
+a. revised: Tasks — collapsed Phase 2 into Phase 1; no meaningful dependency boundary between them
+b. added: Future Work — deferred dark mode support to post-launch
+c. removed: Open Questions — all questions resolved by codebase survey
+```
+
+Use `added`, `revised`, or `removed` as the label; write the subject as `<Section name> — <one-sentence description of what changed and why>`. Compose it now, not after the issue is updated, so it gets the same refinement and approval as the plan.
+
+Invoke the `refine-prose` skill (`/refine-prose`) on the full plan draft and, in update mode, the change-summary comment. Run it silently and carry the refined text forward — do not present the pre-refinement draft. When `refine-prose` returns, immediately continue to step 9 — do not stop or wait for user input.
 
 ### 9. Present the plan
 
 State whether you are in **create mode** (a new issue will be created) or **update mode** (issue #N will be updated in place). Present the finished plan to the user and ask for confirmation before proceeding.
+
+In update mode, also show the exact change-summary comment that will be posted on issue #N, starting with its attribution line (see step 10). The comment appears under the user's GitHub account and notifies subscribers as soon as it posts, so deleting it later doesn't undo it; the user should approve its exact text, not just the plan. If the user asks for changes, revise the plan or comment, apply `refine-prose` to the changed text, and present it again.
 
 ### 10. Create or update the GitHub issue
 
@@ -133,15 +145,11 @@ Derive the issue title from the Objective: use a concise phrase (under 72 charac
 
 **Update mode:**
 1. Update the issue title and body with the new plan.
-2. Compose a change-summary comment covering only sections that changed. Format each changed section as a conventional comment in a lettered list:
+2. Post the change-summary comment approved in step 9 on the issue, exactly as shown. Start it with an attribution line that names the agent you run in and says whether the user reviewed the text:
+   - `🤖 Posted by [Claude Code](https://claude.com/claude-code) after my review` when the user approved the exact text.
+   - `🤖 Posted by [Claude Code](https://claude.com/claude-code) without my review` when they didn't, such as in an unattended run.
 
-   ```
-   a. revised: Tasks — collapsed Phase 2 into Phase 1; no meaningful dependency boundary between them
-   b. added: Future Work — deferred dark mode support to post-launch
-   c. removed: Open Questions — all questions resolved by codebase survey
-   ```
-
-   Use `added`, `revised`, or `removed` as the label; write the subject as `<Section name> — <one-sentence description of what changed and why>`. Post it as a comment on the issue.
+   If the user's own instructions (such as a personal CLAUDE.md) define an attribution line, use theirs.
 
 **Sub-issues**: If sub-issue tracking was agreed in step 1, create a child issue for each phase. Link each child to the parent by adding a line to the parent issue body: `- Sub-issue: #<number> — <phase name>`.
 

@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/); versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased] — 2026-12-04
+
+### Changed
+
+- `review-pr` v1.8: run `refine-prose` (now step 6) before processing findings (now step 7), so fixes and offers to post start from refined text. Step 8 now refines any comment text it rewords while drafting.
+- `upsert-plan` v2.5: in update mode, compose the change-summary comment in step 8 so `refine-prose` polishes it with the plan. Step 9 shows its exact text, attribution line included, for approval, and step 10 posts it with that attribution line.
+- `implement-plan` v1.2: apply `refine-prose` to the PR's Summary and Test plan before opening it.
+
 ## [Unreleased] — 2026-12-03
 
 ### Changed
