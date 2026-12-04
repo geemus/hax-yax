@@ -42,7 +42,7 @@ These are the common cases, not a complete list:
 - **Invoked with a file path:** read the file and propose the changes — show each change as original and refined text, or as a diff — and don't write to the file. The user decides which changes to accept, so an unwanted edit never lands in their file. Write only the changes the user accepts.
 - **Invoked with no text and no path:** ask the user for the text to refine. Don't guess at a previous message; refining the wrong text wastes a round trip.
 
-Refinement changes wording, never meaning. Keep every fact, claim, tense, actor, and level of certainty the draft states. If a rewrite would assign an action to someone the draft didn't name, or turn a hedge into a certainty, keep the original wording. Text refined here is often posted under the user's name, so a changed fact becomes their error.
+Refinement changes wording, never meaning. Keep every fact, claim, tense, actor, degree, and level of certainty the draft states. If a rewrite would assign an action to someone the draft didn't name, or turn a hedge into a certainty, keep the original wording. Text refined here is often posted under the user's name, so a changed fact becomes their error.
 
 Work through each check in order. Apply fixes silently — do not narrate the edits. Apply prose rules only to prose. Leave verbatim any text whose exact wording matters to someone else, for example: code blocks, inline code, commands, quoted text and error messages, suggested replacement text, attribution lines, issue references such as `Closes #N`, and structured output such as YAML frontmatter or tables of technical data. When no changes are needed, return the original text unchanged.
 
@@ -59,7 +59,8 @@ Remove words and phrases that add length without meaning. Common culprits:
 | "please note that" | _(delete; just state the fact)_ |
 | "as mentioned above/below" | _(delete or use a direct reference)_ |
 | "basically", "essentially", "literally" | _(delete unless they carry meaning)_ |
-| "very", "really", "quite", "rather" | _(delete or strengthen the noun/verb, unless they set how certain a claim is)_ |
+
+Intensifiers and hedges such as "very", "really", "quite", "rather", and "probably" are filler only when removing them leaves the claim unchanged. "It's really important to run the tests" → "Run the tests" loses nothing. "The timeout is very low" → "The timeout is low" makes the claim weaker, and "quite likely" → "likely" makes it less certain; keep both. When you can't tell, keep the word, because a missing filler word costs the reader less than a changed claim.
 
 ### 2. Prefer active voice
 
