@@ -14,7 +14,7 @@ Reusable agent skills for Claude Code and other AI coding agents. Follows the [a
 | `review-agents-md` | `/hax-yax:review-agents-md` | Audit AGENTS.md and equivalent agent instruction files for completeness, accuracy, agent-friendliness, freshness, scope coherence, and leanness |
 | `review-plan` | `/hax-yax:review-plan` | Evaluate a structured work plan across six quality dimensions: objective clarity, task actionability, dependency correctness, acceptance criteria completeness, scope appropriateness, and structural completeness |
 | `review-pr` | `/hax-yax:review-pr` | Conduct a systematic PR review across logic, security, performance, test coverage, and documentation |
-| `review-skill` | `/hax-yax:review-skill` | Evaluate a skill for effectiveness across instruction clarity, trigger discoverability, example completeness, composability, and scope coherence |
+| `review-skill` | `/hax-yax:review-skill` | Evaluate a skill for effectiveness across instruction clarity, rationale, trigger discoverability, example completeness, composability, and scope coherence |
 | `upsert-agents-md` | `/hax-yax:upsert-agents-md` | Create or update AGENTS.md and equivalent agent instruction files by surveying the repository |
 | `upsert-plan` | `/hax-yax:upsert-plan` | Create and update structured work plans as GitHub issues |
 | `upsert-skill` | `/hax-yax:upsert-skill` | Manage the lifecycle of reusable agent skills stored under `.agents/skills/` |

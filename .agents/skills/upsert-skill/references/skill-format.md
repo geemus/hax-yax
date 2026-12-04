@@ -126,6 +126,21 @@ Concrete inputs and expected outputs.
 Write instructions agents can follow without needing to infer intent.
 Prefer explicit over implicit.
 
+### Explain why, not just what
+
+Give the reason behind each rule that isn't self-evident. An agent that knows only the rule can follow it in the situations the author pictured. An agent that also knows the reason can handle nearby situations the author didn't picture, and can tell when a rule doesn't apply.
+
+- **Pair each rule with its reason.** Write "Leave plan checkboxes unchecked so the skill can be re-run without losing progress markers," not just "Do not check off checkboxes."
+- **Explain once instead of repeating.** Saying "immediately — do not pause" in every step shows urgency but not purpose. One sentence on why pauses are costly does more, and lets the agent recognize the rare case where a pause is warranted.
+- **Name the assumptions a rule depends on.** If a step only makes sense in one context (for example, auto-fixing review findings assumes the user owns the branch), say so, so the agent notices when the skill is used in a different context.
+- **Skip reasons for the self-evident.** "Read the file before editing it" needs no justification. Add a reason where a capable newcomer would ask "why?", or where the rule could reasonably be wrong in some case.
+
+A reason supplements an explicit action; it does not replace one. Keep the instruction concrete and add the reason next to it.
+
+### Say whether a list is complete
+
+Agents treat lists as complete unless told otherwise, so a list of examples silently becomes the boundary of what the agent considers. Mark examples as examples ("such as", "including but not limited to") and say what they have in common, so the agent can recognize cases that aren't listed. Mark a list as complete only when it really is, such as the set of valid commit types.
+
 ## Progressive Disclosure Levels
 
 | Level | Content | When loaded | Target size |

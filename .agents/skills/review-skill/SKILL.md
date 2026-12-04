@@ -1,8 +1,9 @@
 ---
 name: review-skill
 description: >
-  Evaluates whether a skill is effective — covering instruction clarity, trigger
-  discoverability, example completeness, composability, and scope coherence.
+  Evaluates whether a skill is effective — covering instruction clarity, rationale,
+  trigger discoverability, example completeness, composability, and scope
+  coherence.
   Reads the full skill directory including supporting files (scripts, references, assets) before reviewing.
   Formats every finding with format-review-comments and suggests inline fixes
   for unambiguous issues. Use when the user asks to review, audit, or evaluate
@@ -15,12 +16,12 @@ description: >
 license: Apache-2.0
 metadata:
   author: geemus
-  version: "1.1"
+  version: "1.2"
 ---
 
 # Review Skill
 
-Evaluates a skill for effectiveness — not just structural validity — across five quality dimensions, and formats every finding using the `format-review-comments` skill.
+Evaluates a skill for effectiveness — not just structural validity — across six quality dimensions, and formats every finding using the `format-review-comments` skill.
 
 ## Instructions
 
@@ -43,7 +44,7 @@ Do not begin reviewing until all files have been read. A finding that misses inf
 
 ### 3. Review each dimension
 
-Work through every dimension in order. For each, apply the evaluation questions and note findings. Only the **example completeness** dimension may be skipped — and only when the skill is a single-step utility with self-evident output. All other four dimensions are mandatory. For each finding, note whether an inline fix is clear and unambiguous.
+Work through every dimension in order. For each, apply the evaluation questions and note findings. Only the **example completeness** dimension may be skipped — and only when the skill is a single-step utility with self-evident output. All other five dimensions are mandatory. For each finding, note whether an inline fix is clear and unambiguous.
 
 #### Instruction clarity
 
@@ -52,6 +53,17 @@ Work through every dimension in order. For each, apply the evaluation questions 
 - Are conditional branches (if/else paths) explicit, or does the agent have to guess?
 - Do instructions tell the agent *what to do* rather than *what to think about*?
 - Are external dependencies (tools, scripts, environment variables) named explicitly?
+
+#### Rationale
+
+A skill that explains its rules carries over to situations its author didn't anticipate; a skill that only lists rules breaks or misfires there. Judge whether an agent could handle a nearby case correctly from what the skill says.
+
+- Does each rule that isn't self-evident come with its reason? Pick two or three rules and ask: could the agent tell when this rule *shouldn't* apply?
+- Are emphatic repetitions ("immediately", "do not pause", "never") standing in for a reason? One explanation usually does more than repeating the rule.
+- Are the assumptions a step depends on stated? For example, a step that auto-fixes and commits assumes the user owns the branch; does the skill say so?
+- Are reasons accurate and specific, rather than generic ("for best results", "to ensure quality")?
+- Does each list say whether it is complete or a set of examples? An unmarked list of examples reads as complete, and the agent stops at its edge.
+- Skip self-evident rules ("read the file before editing it"); flag only rules a capable newcomer would question.
 
 #### Trigger discoverability
 
@@ -139,6 +151,14 @@ issue [blocking]: step 3 says "process the results appropriately" without defini
 
 Replace with explicit instructions:
 > 3. For each result, extract the `title` and `url` fields and write them as a Markdown list item: `- [title](url)`
+```
+
+**Sample output — rationale finding:**
+```
+suggestion: step 3 says "never use `git add .`" without a reason — an agent can't tell whether staging a directory with `git add src/` is also off-limits
+
+Add the reason:
+> Stage files individually — never `git add .` or `git add -A` — so that untracked files you haven't inspected, such as local env files or build output, can't slip into the commit.
 ```
 
 **Sample output — trigger discoverability finding:**
