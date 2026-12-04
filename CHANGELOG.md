@@ -6,6 +6,7 @@ All notable changes to this project are documented here. Format follows [Keep a 
 
 ### Changed
 
+- `refine-prose` v1.4: refinement must keep the draft's meaning, including its facts, tense, actors, and certainty, since refined text often posts under the user's name. The main example is fixed to match. When another skill calls it, it now returns the refined text to that skill instead of presenting it. A new step 0 handles each kind of input: it asks for text when none is given, and for a file path it proposes changes instead of writing them. Other changes: a broader list of text to leave verbatim (quotes, attribution lines, `Closes #N`, suggested replacements), a stated goal so the checks can be skipped when they hurt readability, a formality default for kinds of text not listed, more trigger phrases, and examples for mixed prose and code, file paths, and no input.
 - `review-pr` v1.8: run `refine-prose` (now step 6) before processing findings (now step 7), so fixes and offers to post start from refined text. Step 8 now refines any comment text it rewords while drafting.
 - `upsert-plan` v2.5: in update mode, compose the change-summary comment in step 8 so `refine-prose` polishes it with the plan. Step 9 shows its exact text, attribution line included, for approval, and step 10 posts it with that attribution line.
 - `implement-plan` v1.2: apply `refine-prose` to the PR's Summary and Test plan before opening it.
