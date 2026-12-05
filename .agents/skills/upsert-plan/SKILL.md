@@ -135,7 +135,7 @@ Invoke the `refine-prose` skill (`/refine-prose`) on the full plan draft and, in
 
 State whether you are in **create mode** (a new issue will be created) or **update mode** (issue #N will be updated in place). Present the finished plan to the user and ask for confirmation before proceeding.
 
-In update mode, also show the exact change-summary comment that will be posted on issue #N, starting with its attribution callout (see step 10). The comment appears under the user's GitHub account and notifies subscribers as soon as it posts, so deleting it later doesn't undo it; the user should approve its exact text, not just the plan. If the user asks for changes, revise the plan or comment, apply `refine-prose` to the changed text, and present it again.
+In update mode, also show the exact change-summary comment that will be posted on issue #N, starting with its attribution line (see step 10). The comment appears under the user's GitHub account and notifies subscribers as soon as it posts, so deleting it later doesn't undo it; the user should approve its exact text, not just the plan. If the user asks for changes, revise the plan or comment, apply `refine-prose` to the changed text, and present it again.
 
 ### 10. Create or update the GitHub issue
 
@@ -145,17 +145,9 @@ Derive the issue title from the Objective: use a concise phrase (under 72 charac
 
 **Update mode:**
 1. Update the issue title and body with the new plan.
-2. Post the change-summary comment approved in step 9 on the issue, exactly as shown. Start it with an attribution callout that names the agent you run in and says whether the user reviewed the text. Write it as a GitHub `[!NOTE]` alert, followed by a blank line, so it renders as a box set apart from the summary:
-   - When the user approved the exact text:
-     ```markdown
-     > [!NOTE]
-     > 🤝 Drafted with [Claude Code](https://claude.com/claude-code), reviewed and posted by me
-     ```
-   - When they didn't, such as in an unattended run:
-     ```markdown
-     > [!NOTE]
-     > 🤖 Posted by [Claude Code](https://claude.com/claude-code) without my review
-     ```
+2. Post the change-summary comment approved in step 9 on the issue, exactly as shown. Start it with an attribution line that names the agent you run in and says whether the user reviewed the text. Wrap the line in a `> [!NOTE]` alert, followed by a blank line, so it renders as a box set apart from the summary:
+   - `🤝 Drafted with [Claude Code](https://claude.com/claude-code), reviewed and posted by me` when the user approved the exact text.
+   - `🤖 Posted by [Claude Code](https://claude.com/claude-code) without my review` when they didn't, such as in an unattended run.
 
    If the user's own instructions (such as a personal CLAUDE.md) define an attribution line, use theirs.
 
