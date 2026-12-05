@@ -1,6 +1,6 @@
 # Secret Patterns Reference
 
-Patterns to detect before staging files. If any match, block that file, report the finding, and suggest remediation.
+Patterns to detect before staging files. If any match, block that file and report it using the format under [Remediation guidance](#remediation-guidance). `SKILL.md` step 5 then asks the user to confirm before committing.
 
 ## File-level exclusions
 
@@ -8,7 +8,7 @@ Skip the entire file if it matches any of these:
 
 | Pattern | Reason |
 |---------|--------|
-| `.env`, `.env.*` | Environment variable files almost always contain secrets |
+| `.env`, `.env.*` (except `.env.example`, `.env.sample`, `.env.template`, which get a content scan instead) | Environment variable files almost always contain secrets |
 | `*.pem`, `*.key`, `*.p12`, `*.pfx` | Private key / certificate files |
 | `credentials`, `credentials.json`, `secrets.json` | Common credential file names |
 | `*_rsa`, `*_dsa`, `*_ecdsa`, `*_ed25519` | SSH private key files |
@@ -48,11 +48,11 @@ Flag values that are 20+ characters of base64 or hex assigned to a variable whos
 (key|token|secret|password|credential|auth)\s*[=:]\s*["']?[A-Za-z0-9+/=]{20,}["']?
 ```
 
-Use this as a heuristic — false positives are acceptable; it is better to flag and ask than to miss a real secret.
+Use this as a heuristic — false positives are acceptable; it is better to flag and ask than to miss a real secret. The confirmation in `SKILL.md` step 5 is where the user can overrule a false positive.
 
 ## Remediation guidance
 
-When a pattern matches, report:
+When a pattern matches, report it in this format. Use it everywhere the skill reports a blocked file, including under `Skipped:` in the step 3 summary:
 
 ```
 BLOCKED: <file path>
