@@ -17,6 +17,7 @@ All notable changes to this project are documented here. Format follows [Keep a 
 - `implement-plan` v1.2: apply `refine-prose` to the PR's Summary and Test plan before opening it.
 - `review-pr` v1.8: reword the attribution line for comments the user approved to `🤝 Drafted with <agent>, reviewed and posted by me`. The agent helps draft and revise, but the user does the final review and posts. The line for comments the user didn't review is unchanged, so the two lines now differ in who posted the comment.
 - Removed `version` from `.claude-plugin/plugin.json`. Claude Code now versions the plugin by commit SHA, so installs with auto-update turned on pick up every push to `main`. Before, the pinned `1.0.0` kept installs on their cached copy until someone bumped the version by hand. Each skill still tracks its own `metadata.version`.
+- `review-pr` v1.11, `upsert-plan` v2.7: write the attribution line as a GitHub `> [!NOTE]` callout, so it renders as a box set apart from the comment instead of reading as its first sentence. `upsert-plan` also adopts the `🤝 Drafted with …, reviewed and posted by me` wording that `review-pr` v1.8 introduced, replacing `🤖 Posted by … after my review`.
 
 ## [Unreleased] — 2026-12-03
 
