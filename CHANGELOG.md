@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/); versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased] — 2026-12-05
+
+### Changed
+
+- `review-skill` v1.5: add a mandatory Leanness dimension that looks for text to cut: content said twice, explanations of what agents already know, references to things that no longer exist, and examples that repeat each other. The other dimensions mostly suggest additions, so reviews made skills longer every pass; this one weighs the additions against what can go.
+
 ## [Unreleased] — 2026-12-04
 
 ### Changed
