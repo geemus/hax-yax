@@ -2,8 +2,8 @@
 name: review-skill
 description: >
   Evaluates whether a skill is effective — covering instruction clarity, rationale,
-  trigger discoverability, example completeness, composability, and scope
-  coherence.
+  trigger discoverability, example completeness, composability, scope
+  coherence, and leanness.
   Reads the full skill directory including supporting files (scripts, references, assets) before reviewing.
   Formats every finding with format-review-comments and suggests inline fixes
   for unambiguous issues. Use when the user asks to review, audit, or evaluate
@@ -16,12 +16,12 @@ description: >
 license: Apache-2.0
 metadata:
   author: geemus
-  version: "1.4"
+  version: "1.5"
 ---
 
 # Review Skill
 
-Evaluates a skill for effectiveness — not just structural validity — across six quality dimensions, and formats every finding using the `format-review-comments` skill.
+Evaluates a skill for effectiveness — not just structural validity — across seven quality dimensions, and formats every finding using the `format-review-comments` skill.
 
 ## Instructions
 
@@ -44,7 +44,7 @@ Do not begin reviewing until all files have been read. A finding that misses inf
 
 ### 3. Review each dimension
 
-Work through every dimension in order. For each, apply the evaluation questions and note findings. Only the **example completeness** dimension may be skipped — and only when the skill is a single-step utility with self-evident output. All other five dimensions are mandatory. For each finding, note whether an inline fix is clear and unambiguous.
+Work through every dimension in order. For each, apply the evaluation questions and note findings. Only the **example completeness** dimension may be skipped — and only when the skill is a single-step utility with self-evident output. All other six dimensions are mandatory. For each finding, note whether an inline fix is clear and unambiguous.
 
 #### Instruction clarity
 
@@ -93,6 +93,17 @@ A skill that explains its rules carries over to situations its author didn't ant
 - Is there a single clear purpose, or does the skill attempt to do multiple unrelated things?
 - Is anything in the instructions clearly out of scope and better delegated to another skill?
 - Are destructive operations guarded by an explicit confirmation step?
+
+#### Leanness
+
+The other dimensions mostly find things to add; this one finds things to remove. Every line is one more thing an agent reads and a maintainer keeps consistent, and a rule stated in two places tends to drift until the copies disagree. Ask what the skill could lose without changing how an agent behaves. Examples of what to look for (not exhaustive):
+
+- Is anything said twice — in the intro and a step, in two steps, or in `SKILL.md` and a reference file? Keep it where the agent acts on it and cut the other copy.
+- Does the skill explain what a capable agent already knows, such as a public spec or a standard tool's behavior? Keep only what is specific to this skill or differs from the default.
+- Does it mention things that no longer exist or no longer apply, such as removed skills, renamed commands, or notes about past decisions?
+- Does each example show something the others don't?
+
+Before finishing, compare what the review adds with what it removes. If it suggests new text, check that it also looked for text to cut. Label a cut `suggestion`; use `issue` when duplicated text has already drifted and the copies disagree.
 
 ### 4. Format all findings with format-review-comments
 
@@ -168,6 +179,11 @@ suggestion: the description does not include `DO NOT TRIGGER when` lines to disa
 Add after the existing description:
 > TRIGGER when: user asks to review, audit, or evaluate a skill.
 > DO NOT TRIGGER when: user asks to create, update, or delete a skill (use upsert-skill instead).
+```
+
+**Sample output — leanness finding:**
+```
+suggestion: step 2 and step 4 both explain the 72-character subject limit — keep it in step 4, where the message is written, and cut it from step 2
 ```
 
 **Sample output — inline fix for a nitpick:**
