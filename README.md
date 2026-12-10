@@ -10,6 +10,7 @@ Reusable agent skills for Claude Code and other AI coding agents. Follows the [a
 | `create-commit` | `/hax-yax:create-commit` | Stage changes safely, generate a conventional-commit message, and block secrets from being committed |
 | `format-review-comments` | applied proactively during code review | Format review and feedback comments using the Conventional Comments standard |
 | `implement-plan` | `/hax-yax:implement-plan` | Fetch a structured plan from a GitHub issue and orchestrate the full delivery workflow: step through unchecked tasks in dependency order, commit, review, validate, and open a PR |
+| `post-to-github` | `/hax-yax:post-to-github` | Draft, get approval for, and post comments, replies, and issue bodies under the user's name, starting each with an attribution callout |
 | `refine-prose` | `/hax-yax:refine-prose` | Polish drafted prose for clarity, conciseness, and consistent voice before presenting or posting |
 | `review-agents-md` | `/hax-yax:review-agents-md` | Audit AGENTS.md and equivalent agent instruction files for completeness, accuracy, agent-friendliness, freshness, scope coherence, and leanness |
 | `review-plan` | `/hax-yax:review-plan` | Evaluate a structured work plan across six quality dimensions: objective clarity, task actionability, dependency correctness, acceptance criteria completeness, scope appropriateness, and structural completeness |
