@@ -15,73 +15,80 @@ description: >
 license: Apache-2.0
 metadata:
   author: geemus
-  version: "1.6"
+  version: "1.7"
 ---
 
 # Implement Plan
 
-Fetches a structured plan from a GitHub issue, steps through each unchecked task in dependency order, commits the result, runs a PR review, and opens a PR linked back to the plan issue. Composes `create-commit` and `review-pr` rather than reimplementing their logic.
+Fetches a structured plan from a GitHub issue, steps through each unchecked task in dependency order on a feature branch, commits the result, runs a PR review, validates the final state, and opens a PR linked back to the plan issue. Composes `create-commit` and `review-pr` rather than reimplementing their logic.
 
 ## Instructions
 
-**Side effects:** implements code changes, creates a git commit, may open a GitHub PR. Task checkboxes on the plan issue are left unchecked throughout, allowing the skill to be re-run or retried.
+**Side effects:** may create a feature branch; implements code changes; creates one or more commits (implementation, review fixes, validation fixes); pushes the branch and opens a GitHub PR. It never edits the plan issue: checking a box before the PR merges would claim work that may still change in review, so progress on a re-run comes from the branch instead (step 2).
 
 ### 1. Accept input and fetch the plan issue
 
 Accept the plan as:
-- A bare integer (e.g. `126`) — a GitHub issue number; infer the repo from `git remote get-url origin`
+- A bare integer (e.g. `126`) — a GitHub issue number in the current repo
 - A `#N` reference (e.g. `#126`)
 - A full GitHub issue URL (e.g. `https://github.com/owner/repo/issues/126`)
 
 If no plan is specified, ask: "Which plan issue should I implement? Provide an issue number, `#N` reference, or full URL."
 
-Fetch the issue body using the GitHub tools available in the environment. If the issue cannot be fetched, report the error and stop.
+Fetch the plan with `gh issue view <N> --json number,title,body` (add `--repo owner/repo` when given a URL). If the issue cannot be fetched, report the error and stop.
 
-### 2. Parse and present unchecked tasks
+### 2. Prepare a feature branch
 
-Extract all unchecked checkboxes (`- [ ]`) from the issue body, preserving their order and any phase groupings. Checked tasks (`- [x]`) are skipped — they represent already-completed work.
+Find the default branch with `gh repo view --json defaultBranchRef --jq .defaultBranchRef.name`. If the current branch is the default branch, create and switch to `claude/implement-plan-<N>`. Otherwise stay on the current branch: the user may have prepared it. Use this branch for every commit that follows, and pass the default branch to `review-pr` as the base. Without a feature branch, commits land on the default branch, `review-pr` compares it against itself and reviews nothing, and there is no branch to open the PR from.
 
-Respect dependency annotations (e.g. `_(depends on: Task A)_`) to surface tasks in an order that satisfies all declared dependencies. When tasks are marked `_(parallel with: Task X)_`, implement them sequentially but note they can be batched in future runs.
+If the branch already has commits ahead of the default branch (`git log <default-branch>..HEAD`), this is likely a re-run. Compare those commits and their diff against the unchecked tasks, and treat a task as done when the branch already contains its change. Step 3 lists which tasks you treated as done, so the user can correct you before work starts.
 
-Present the task list to the user before starting:
+### 3. Parse and present unchecked tasks
+
+Extract all unchecked checkboxes (`- [ ]`) from the issue body, preserving their order and any phase groupings. Checked tasks (`- [x]`) are already complete; skip them.
+
+Respect dependency annotations (e.g. `_(depends on: Task A)_`) to order tasks so every declared dependency comes first. Implement `_(parallel with: Task X)_` tasks sequentially.
+
+If any task's dependency can't be satisfied in this run (it names something outside the plan, matches no task, or the dependencies form a cycle), list those tasks with the unmet dependency and stop to ask the user how to proceed. Guessing an order risks building on work that doesn't exist yet.
+
+Present the task list to the user:
 - State the plan issue number and title
-- List all unchecked tasks grouped by phase (if phases exist)
-- Call out any tasks blocked by incomplete dependencies
+- List all unchecked tasks grouped by phase (if phases exist), marking any the branch already covers (step 2)
 
-### 3. Implement each task in order
+Ask "Proceed?" and wait for the answer. This is the run's only approval: from here through step 8, the skill implements, commits, reviews, validates, pushes, and opens the PR without asking again, so the user can leave it running. It stops early only where a step says to (a blocked task, a `create-commit` confirmation, or a validation escalation).
 
-For each unchecked task (in dependency-resolved order):
+### 4. Implement each task in order
+
+For each remaining task (in dependency-resolved order):
 
 1. State which task you are beginning (e.g. "Starting: Create `.agents/skills/implement-plan/SKILL.md`").
 2. Implement the task using the tools available (Read, Write, Edit, Bash, Glob, Grep, GitHub tools, etc.).
 3. Report completion: "Done: `<task description>`."
 4. If a task cannot be completed (missing dependency, ambiguity, external blocker), stop and ask the user for guidance before continuing.
 
-**Defer all lint, test, and typecheck runs** until the dedicated final-validation step (step 6). In this step, do not run lint, tests, or typecheck after individual tasks — intermediate states are not the validation target, and per-task runs accumulate redundant work across the loop. All such commands are deferred to step 6, where they execute exactly once against the final post-review state. The only exception is running a command to confirm a task's concrete output (e.g. a generator script the task explicitly requires); even then, do not invoke repo-wide lint or test suites.
+Don't run repo-wide lint, tests, or typecheck between tasks; step 7 runs them once on the final state, since only that state ships. Running a command to confirm a task's own output (such as a generator the task requires) is fine.
 
-**Do not** check off task checkboxes on the plan issue — leave them unchecked so the skill can be retried or re-run without losing progress markers.
+After all tasks are implemented, write a brief summary of what was done. Then go to step 5.
 
-After all tasks are implemented, write a brief summary of what was done, then immediately proceed to step 4 — do not stop or wait for user input.
+### 5. Commit via create-commit
 
-### 4. Commit via create-commit
+Invoke the `create-commit` skill (`/create-commit`). It may pause on its own: it asks the user before committing when it blocks a file as a suspected secret, and before staging when the untracked files are ambiguous. Wait for that answer rather than overriding it.
 
-Immediately after all tasks are complete, invoke the `create-commit` skill (`/create-commit`) — do not pause, summarize and stop, or ask for confirmation. Proceed directly. The exception is `create-commit`'s own pauses: it asks the user before committing when it blocks a file as a suspected secret, and before staging when the untracked files are ambiguous. Wait for that answer rather than overriding it.
+If `create-commit` reports nothing to commit, note this. Then go to step 6.
 
-Wait for the commit to succeed, then proceed immediately to step 5. If `create-commit` reports nothing to commit, note this and proceed immediately to step 5 — do not stop.
+### 6. Review via review-pr
 
-### 5. Review via review-pr
-
-Immediately after the commit in step 4 completes, invoke the `review-pr` skill on the current branch against the base branch (default: `main`) — do not pause or ask for confirmation:
+Invoke the `review-pr` skill on the current branch against the default branch:
 
 ```
 /review-pr <current-branch>
 ```
 
-`review-pr` will automatically fix all actionable findings and commit them. **Do not run lint, tests, or typecheck during `review-pr` fix iteration** — lint and tests are deferred to step 6, where they run exactly once on the final post-review state. Validating against each intermediate fix-and-recommit cycle is redundant, since only the final state ships. When `review-pr` completes, proceed immediately to step 6 — do not stop or wait for user input.
+On the user's own branch, `review-pr` fixes actionable findings and commits them. This run is unattended: `review-pr` lists its questions instead of asking them. Carry any unresolved questions into the PR body under a `## Open questions` heading so reviewers see them. Then go to step 7.
 
-### 6. Run lint and tests on final state
+### 7. Run lint and tests on final state
 
-Immediately after `review-pr` completes, run the repository's lint, typecheck, and test commands exactly once against the final post-review state — do not pause or ask for confirmation. This is the single validation gate; per-task and per-review runs were deferred here specifically to avoid redundant validation of intermediate states.
+Run the repository's lint, typecheck, and test commands once against the final post-review state.
 
 **Command discovery** (in priority order — use the first source that defines each command):
 1. `AGENTS.md` / `CLAUDE.md` — look for an explicit "Testing", "Linting", or "Validation" section naming the commands to run
@@ -99,21 +106,22 @@ If none of these are present and no convention is documented, skip this step and
 3. Re-run the failed command (and any later commands in the order above).
 4. Repeat up to 2 fix attempts before escalating.
 
-**Escalation:** if failures persist after 2 fix attempts, or if a failure is clearly outside the scope of this plan (e.g. a pre-existing broken test unrelated to the changed files), stop and report to the user:
+**Pre-existing failures:** if a failure is clearly outside the scope of this plan (e.g. a broken test unrelated to the changed files), don't try to fix it. Continue to step 8 and list it in the PR body under "Test plan", so correct work isn't held back by a failure it didn't cause.
+
+**Escalation:** if an in-scope failure persists after 2 fix attempts, stop without opening a PR and report to the user:
 - which command failed
 - the relevant error excerpt
 - what was tried
-- whether the agent believes the failure is in-scope or pre-existing
 
-When all commands pass (or the step is skipped per the rules above), proceed immediately to step 7 — do not stop or wait for user input.
+When all commands pass, or the step is skipped or only pre-existing failures remain, go to step 8.
 
-### 7. Open a PR linked to the plan issue
+### 8. Push and open a PR linked to the plan issue
 
-Immediately after step 6 completes, derive the PR title from the plan issue title and open the PR — do not pause or ask for confirmation.
+Push the branch with `git push -u origin <branch>`.
 
-Keep the title concise (under 70 characters) and imperative (e.g. "Add implement-plan skill to orchestrate plan execution").
+Derive the PR title from the plan issue title. Keep it concise (under 70 characters) and imperative (e.g. "Add implement-plan skill to orchestrate plan execution").
 
-Create the PR using the GitHub tools available in the environment, linking back to the plan issue in the body:
+Write the PR body, linking back to the plan issue:
 
 ```markdown
 ## Summary
@@ -126,9 +134,9 @@ Closes #<plan-issue-number>
 <bulleted checklist of how to verify the changes>
 ```
 
-Before creating the PR, apply the `refine-prose` skill to the Summary and Test plan prose. Leave the title format, the `Closes #<plan-issue-number>` line, and any code or commands unchanged. The PR appears under the user's account and reviewers read it first. Then create the PR with the refined text.
+Add the `## Open questions` section from step 6 when there are any. Before creating the PR, apply the `refine-prose` skill to the Summary, Test plan, and Open questions prose. Leave the title format, the `Closes #<plan-issue-number>` line, and any code or commands unchanged. The PR appears under the user's account and reviewers read it first.
 
-Report the PR URL to the user.
+Create the PR with `gh pr create --base <default-branch> --title "<title>" --body-file -`, passing the refined body on stdin. Report the PR URL to the user.
 
 ## Examples
 
@@ -183,12 +191,12 @@ Fixing automatically…
 [edits file]
 Committing fix via create-commit…
 [commits]
-Proceeding to step 6 (lint and tests on final state).
+Proceeding to step 7 (lint and tests on final state).
 ```
 
 **Sample lint/test failure recovery:**
 ```
-Step 6 — running lint and tests on final post-review state.
+Step 7 — running lint and tests on final post-review state.
 
 Discovered commands from package.json scripts: `npm run lint`, `npm test`.
 
@@ -206,16 +214,16 @@ Attempt 2:
   $ npm test
   ✓ 47 passed
 
-All validation commands pass. Proceeding to step 7 (open PR).
+All validation commands pass. Proceeding to step 8 (push and open PR).
 ```
 
 **Sample full flow (happy path):**
 ```
-Step 3 — implementing 4 tasks, deferring all lint/test runs to step 6.
-[task 1 done] [task 2 done] [task 3 done] [task 4 done]
-
-Step 4 — /create-commit
-Step 5 — /review-pr claude/implement-plan-126 (no blocking findings)
-Step 6 — lint + typecheck + tests on final state (all pass)
-Step 7 — opening PR
+Step 2 — on `main`; created and switched to `claude/implement-plan-126`
+Step 3 — 4 unchecked tasks presented; user approved
+Step 4 — [task 1 done] [task 2 done] [task 3 done] [task 4 done]
+Step 5 — /create-commit
+Step 6 — /review-pr claude/implement-plan-126 (no blocking findings)
+Step 7 — lint + typecheck + tests on final state (all pass)
+Step 8 — pushed `claude/implement-plan-126`; opened PR
 ```
