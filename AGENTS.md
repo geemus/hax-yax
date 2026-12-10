@@ -50,7 +50,7 @@ For full format rules, naming constraints, progressive disclosure levels, and a 
 | `refine-prose` | `/refine-prose` | Polish drafted prose for clarity, conciseness, and consistent voice before presenting or posting |
 | `review-agents-md` | `/review-agents-md` | Audit AGENTS.md and equivalent agent instruction files for completeness, accuracy, agent-friendliness, freshness, scope coherence, and leanness |
 | `review-plan` | `/review-plan` | Evaluate a structured work plan across six quality dimensions: objective clarity, task actionability, dependency correctness, acceptance criteria completeness, scope appropriateness, and structural completeness |
-| `review-pr` | `/review-pr` | Conduct a systematic PR review across logic, security, performance, test coverage, and documentation |
+| `review-pr` | `/review-pr` | Review a PR, branch, or local diff across logic, security, performance, test coverage, documentation, and agent guidance; fix and commit findings on your own branch, or offer to post them on someone else's PR |
 | `review-skill` | `/review-skill` | Evaluate a skill for effectiveness across instruction clarity, rationale, trigger discoverability, example completeness, composability, scope coherence, and leanness |
 | `upsert-agents-md` | `/upsert-agents-md` | Create or update AGENTS.md and equivalent agent instruction files by surveying the repository |
 | `upsert-plan` | `/upsert-plan` | Create and update structured work plans as GitHub issues |
