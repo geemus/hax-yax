@@ -7,10 +7,13 @@ description: >
   review skill. Invoke directly when the user asks to format feedback, use
   conventional comments style, or label a comment as blocking, suggestion, or
   nitpick.
+  DO NOT TRIGGER when: giving a plain verdict such as "should we ship this?",
+  or writing or polishing your own text such as a commit message or PR
+  description (use refine-prose for polishing).
 license: Apache-2.0
 metadata:
   author: geemus
-  version: "1.6"
+  version: "1.7"
 ---
 
 # Conventional Comments
@@ -31,7 +34,7 @@ Don't apply it when the output isn't a set of findings. A labeled comment implie
 
 Use these steps when reviewing, whether invoked directly or as a step in another skill:
 
-1. Read `references/conventional-comments-spec.md` once per review, before writing the first comment. It defines each label and decoration. Labels such as `chore` and `todo` mean more specific things than their everyday sense.
+1. If you're unsure which label fits, or want `typo`, `polish`, or `quibble`, read `references/conventional-comments-spec.md` for per-label examples.
 2. For each finding, choose the label that matches its intent (see [Choosing a label](#choosing-a-label)).
 3. Add decorations only as [Choosing decorations](#choosing-decorations) describes.
 4. Write the comment in the format below. Put the fix, if you have one, in the discussion.
@@ -42,9 +45,8 @@ Use these steps when reviewing, whether invoked directly or as a step in another
 Use these steps when the user gives you comments to reformat:
 
 1. Identify the comments to format, from the user's message or context. If you can't tell which text to format, ask.
-2. Read `references/conventional-comments-spec.md`.
-3. For each comment, choose a label and decorations as described below, keeping the comment's meaning. Keep any `praise` the user wrote; leaving it out by default applies only to new findings.
-4. Output the reformatted comments in the same order as the originals.
+2. For each comment, choose a label and decorations as described below, keeping the comment's meaning. Don't add a fix or a blocking status the original doesn't state: the comments are someone else's, and deciding how severe they are is that person's call. If it's unclear whether a comment must be resolved, ask. Keep any `praise` the user wrote; leaving it out by default applies only to new findings.
+3. Output the reformatted comments in the same order as the originals.
 
 ## Format
 
@@ -86,12 +88,13 @@ The standard also offers `typo`, `polish`, and `quibble` as narrower forms of `t
 
 ## Choosing decorations
 
-The standard sets no default blocking status for `issue`, `suggestion`, `todo`, `question`, or `chore`. A reader can't tell from those labels alone whether a comment must be resolved, so:
+The standard sets no default blocking status for most labels. This skill sets one: a comment without `(blocking)` is non-blocking. Readers then only have to look for one word to know what must be resolved, and comments that don't block need no decoration.
 
-- Add `(blocking)` when the comment must be resolved before the work is accepted.
-- Add `(non-blocking)` to an `issue`, `todo`, or `chore` that can wait for a follow-up.
+- Add `(blocking)` to any label when accepting the work with the comment unresolved would cause real harm, such as a security hole, data loss, incorrect behavior, or breaking callers. Decide by consequence, not by label: a `question` about a possible injection path can block, and an `issue` about a misleading log message usually doesn't. A serious problem that existed before the change, or lies outside its scope, usually belongs in a follow-up rather than blocking this work. Calling skills may define what counts as harm for their kind of review.
+- Add `(non-blocking)` only for emphasis, on an `issue` or `todo` a reader might otherwise assume blocks.
 - Add `(if-minor)` when the change is worth making only if it turns out to be small.
 - Add a topic decoration, such as `(security)` or `(test)`, only when it changes how the reader should treat the comment.
+- Always mark a `chore` `(blocking)`: it is required before acceptance by definition, and the decoration keeps it visible to a reader scanning for `(blocking)`.
 - Leave out decorations on `nitpick`, `thought`, and `note`, which are always non-blocking.
 
 Use as few decorations as you can: each one should tell the reader something the label doesn't.
@@ -103,13 +106,27 @@ The standard encourages praise. This repo leaves it out by default: review outpu
 ## Examples
 
 ```
-suggestion: consider extracting this into a helper so it can be reused
+a. suggestion: consider extracting this into a helper so it can be reused
 
-issue (blocking): this will panic on nil input; add a nil check before dereferencing
+b. issue (blocking): this will panic on nil input; add a nil check before dereferencing
 
-question: why is this sorted descending? just want to make sure it's intentional
+c. question: why is this sorted descending? just want to make sure it's intentional
 
-typo: s/recieve/receive/
+d. typo: s/recieve/receive/
+```
+
+**A blocking question:**
+
+```
+question (blocking): can `path` reach this handler without passing through `sanitize`? If so, this is a path traversal.
+```
+
+**Splitting a settled fix from the author's choice:**
+
+```
+a. issue (blocking): the retry loop has no upper bound
+
+b. question: should it give up after a fixed count, or after a time budget? Either works; the choice depends on how callers handle the failure.
 ```
 
 **With multiple decorations:**
@@ -138,7 +155,7 @@ Input:
 
 Output:
 ```
-issue (blocking): this will crash on empty lists — add a guard before iterating
+a. issue: this will crash on empty lists
 
-nitpick: variable name is unclear — consider renaming to reflect its purpose
+b. nitpick: the variable name is confusing
 ```
