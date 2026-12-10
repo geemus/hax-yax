@@ -13,7 +13,7 @@ description: >
 license: Apache-2.0
 metadata:
   author: geemus
-  version: "1.7"
+  version: "1.8"
 ---
 
 # Conventional Comments
@@ -83,7 +83,7 @@ The standard also offers `typo`, `polish`, and `quibble` as narrower forms of `t
 
 - **Unsure whether something is a problem:** use `question`. Asking costs the author less than defending code that turns out to be fine.
 - **Sure of the problem:** use `issue`. Use `suggestion` when nothing is wrong but something could be better.
-- **Sure of the problem, but the fix depends on a choice only the author can make:** use `question`, and name the options. If part of the fix is settled, split it: an `issue` or `todo` for that part, and a `question` for the choice. A finding that needs the author's decision should look like one.
+- **Sure of the problem, but the fix depends on a choice only the author can make:** use `question`, name the options, and recommend one with its reason. Without a recommendation the author usually has to come back and ask for one; with it, they can accept it in a word or pick another. Leave it out only when you have no basis to prefer an option, and say so. If part of the fix is settled, split it: an `issue` or `todo` for that part, and a `question` for the choice. A finding that needs the author's decision should look like one.
 - **Unsure whether to use `note` or `thought`:** use `note`, because it tells the reader plainly that they can skip it.
 
 ## Choosing decorations
@@ -126,7 +126,7 @@ question (blocking): can `path` reach this handler without passing through `sani
 ```
 a. issue (blocking): the retry loop has no upper bound
 
-b. question: should it give up after a fixed count, or after a time budget? Either works; the choice depends on how callers handle the failure.
+b. question: should it give up after a fixed count, or after a time budget? I'd use a fixed count of 5: callers already retry on failure, so a short, predictable bound is enough.
 ```
 
 **With multiple decorations:**

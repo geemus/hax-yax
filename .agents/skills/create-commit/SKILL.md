@@ -9,12 +9,12 @@ description: >
 license: Apache-2.0
 metadata:
   author: geemus
-  version: "1.5"
+  version: "1.6"
 ---
 
 # Create Commit
 
-Guides agents through safe, well-formed git commits. Stages files automatically (skipping secrets and artifacts), generates a conventional-commit message from the diff, shows it, and commits without asking — invoking the skill is the request to commit, and callers like `implement-plan` run it unattended. The one exception: if any file was skipped, the skill pauses for confirmation first (see step 5).
+Guides agents through safe, well-formed git commits. Stages files automatically (skipping secrets and artifacts), generates a conventional-commit message from the diff, shows it, and commits without asking — invoking the skill is the request to commit, and callers like `implement-plan` run it unattended. It pauses only where steps 1 and 5 say so.
 
 ## Instructions
 
@@ -31,11 +31,11 @@ git branch --show-current
 
 If `git status` shows no changes (clean working tree), stop and tell the user: "Nothing to commit — the working tree is clean."
 
-**Respect existing staging.** If `git diff --cached` is non-empty, treat the existing index as the user's chosen commit: someone who staged a subset on purpose wants a focused commit, not all their changes. Run step 2 against the staged files only, skip step 3, and commit just those.
-
 **Check the branch.** Find the default branch with `git symbolic-ref --short refs/remotes/origin/HEAD` (strip the `origin/` prefix); if that fails, assume `main`. If the current branch is the default branch, include this warning in the step 5 report: "Committing directly to `<branch>`. If this work is headed for a PR, create a feature branch first." Warn but don't stop — some repos commit to the default branch on purpose, and creating a branch is out of this skill's scope.
 
-Otherwise, identify:
+**Respect existing staging.** If `git diff --cached` is non-empty, treat the existing index as the user's chosen commit: someone who staged a subset on purpose wants a focused commit, not all their changes. Run step 2 against the staged files only, skip step 3, and commit just those.
+
+If the index was empty, identify:
 - Modified, added, and deleted tracked files
 - Untracked files that are clearly part of the work (source files, config, docs in the project tree)
 - Files to **exclude** (untracked only — a tracked file is in the repo by choice): binaries, build artifacts, generated files (e.g. `dist/`, `*.pyc`, `node_modules/`, `*.min.js`). Include a lock file whenever its manifest (e.g. `package.json`, `Gemfile`) changed in the same work.
@@ -65,51 +65,28 @@ If nothing is staged after exclusions, stop and tell the user what was skipped a
 
 ### 4. Generate commit message
 
-Read the staged diff:
+Read the staged diff with `git diff --cached` and write a [Conventional Commits](https://www.conventionalcommits.org) message.
 
-```
-git diff --cached
-```
+Follow the repo's own conventions first: check AGENTS.md/CLAUDE.md, the commitlint config, and `git log --oneline -10`. Where the repo sets none, use these defaults:
 
-Derive the message following [Conventional Commits](https://www.conventionalcommits.org):
-
-```
-<type>[optional scope]: <subject>
-
-[optional body]
-
-[optional footer]
-```
-
-Follow the repo's own commit conventions first — check AGENTS.md/CLAUDE.md, commitlint config, and `git log --oneline -10`. Use the defaults below only when the repo defines none.
-
-**Type** — pick the best fit. Common types (not exhaustive; the spec allows others such as `perf`, `ci`, `build`, `style`):
-- `feat`: new feature or capability
-- `fix`: bug fix
-- `docs`: documentation only
-- `refactor`: restructuring without behaviour change
-- `test`: adding or updating tests
-- `chore`: maintenance, tooling, dependencies
-
-**Scope** — optional; use the skill name, component, or directory most affected (e.g. `feat(upsert-plan):`, `fix(skills):`).
-
-**Subject** — lowercase imperative mood, no trailing period, ≤72 characters.
-
-**Body** — include when the change is non-obvious: explain *why*, not *what*. Wrap at 72 characters.
-
-**Breaking changes** — append `!` after the type/scope (e.g. `feat(api)!:`) and add a `BREAKING CHANGE: <description>` footer.
+- **Subject**: lowercase imperative mood, no trailing period, ≤72 characters.
+- **Body**: include when the change is non-obvious; explain *why*, not *what*. Wrap at 72 characters.
 
 ### 5. Commit
 
 Display the proposed commit message to the user, along with the step 3 summary and any default-branch warning from step 1.
 
-**If any file was skipped** (secret detected, artifact, or binary), ask the user to confirm before committing. A skip means the commit is partial: a skipped file may be one the rest of the change depends on (code that references a blocked config file, for example), and a flagged secret may be a false positive the user wants included after all. Commit only after the user confirms. If nothing was skipped, commit without asking.
+**If a file was blocked for a suspected secret**, ask the user to confirm before committing. A blocked file may be one the rest of the change depends on (code that references a blocked config file, for example), or a false positive the user wants included after all. Commit only after the user confirms. Artifacts and binaries skipped in step 1 don't need confirmation: they are listed in the report, and step 1 already asked about any unclear ones. Otherwise, commit without asking.
+
+Pass the message on stdin with a quoted heredoc, so backticks and `$` in the message aren't expanded by the shell:
 
 ```
-git commit -m "<message>"
+git commit -F - <<'EOF'
+<message>
+EOF
 ```
 
-If `git commit` fails (e.g. a pre-commit hook rejects it), report the hook output. Never pass `--no-verify`. If the fix is mechanical (formatter output), re-stage and create a new commit — do not `--amend`, since the failed commit never happened. On success, report the short SHA and subject line so callers can confirm the result.
+If `git commit` fails (e.g. a pre-commit hook rejects it), report the hook output. Never pass `--no-verify`. If the fix is mechanical (formatter output), re-stage only the files that were in the commit and retry with a new commit — do not `--amend`, since the failed commit never happened. If any of those files also had unstaged changes before the commit, or the failure isn't mechanical, stop, report the hook output, and leave the index as it is. On success, report the short SHA and subject line so callers can confirm the result.
 
 ## Examples
 
@@ -128,11 +105,12 @@ Allows /upsert-plan to be invoked with an issue number or URL to edit
 an existing issue in place rather than always creating a new one.
 ```
 
-**Bug fix:**
-> User fixed a typo and a broken link in `AGENTS.md`.
+**Pre-staged index:**
+> User staged `src/api/client.py` and left `README.md` modified but unstaged.
 
 ```
-fix: correct typo and broken link in AGENTS.md
+Using existing staging (1 file); README.md left unstaged.
+Committed 4e5f6a7 fix(api): handle empty retry header
 ```
 
 **Secret detected — paused for confirmation:**
