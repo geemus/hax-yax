@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/); versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased] — 2026-12-10
+
+### Changed
+
+- `review-skill` v1.6: apply its own review. Disambiguate from `audit-skills` in the description, add "critique" as a trigger, and drop the description's repeated trigger sentence and implementation detail. Mark each dimension's questions as starting points rather than a complete checklist, read every file in the skill directory, and give the reason only example completeness may be skipped. Replace the label table with a pointer to `format-review-comments` plus what counts as blocking for a skill. State that the review doesn't edit the reviewed skill. Cut a duplicated sentence in step 3 and the "not found" sample, replace examples that named the renamed `create-plan` skill, and point the "not found" message at the path form for skills outside `.agents/skills/`.
+- `format-review-comments` v1.6: use `question` when the reviewer is sure of a problem but the fix depends on the author's choice, naming the options, and split off any settled part as an `issue` or `todo`. Before, such findings went out as `suggestion`, which hid the decision the author needed to make.
+- `format-review-comments` v1.5: own the rule to prefix multiple findings with letters (`a.`, `b.`, …), which `review-pr` v1.12, `review-plan` v1.4, and `review-skill` v1.6 each repeated and now drop.
+- `review-pr` v1.13, `review-plan` v1.5, `review-agents-md` v1.5: replace each skill's label table, which restated `format-review-comments`, with a pointer to it plus what counts as blocking for that kind of review. `review-pr` also drops its pointer to the Conventional Comments reference, which `format-review-comments` already reads.
+
 ## [Unreleased] — 2026-12-05
 
 ### Changed

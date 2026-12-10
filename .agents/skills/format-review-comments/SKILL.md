@@ -10,7 +10,7 @@ description: >
 license: Apache-2.0
 metadata:
   author: geemus
-  version: "1.4"
+  version: "1.6"
 ---
 
 # Conventional Comments
@@ -59,6 +59,8 @@ label (decorations): subject
 - **subject** — a one-line summary; the main message
 - **discussion** — optional; reasoning, a suggested fix, or a link to a related issue or discussion
 
+When presenting several findings, prefix each with a letter (`a.`, `b.`, `c.`, …) so the reader can refer to one by letter.
+
 ## Core labels
 
 | Label | Intent |
@@ -79,6 +81,7 @@ The standard also offers `typo`, `polish`, and `quibble` as narrower forms of `t
 
 - **Unsure whether something is a problem:** use `question`. Asking costs the author less than defending code that turns out to be fine.
 - **Sure of the problem:** use `issue`. Use `suggestion` when nothing is wrong but something could be better.
+- **Sure of the problem, but the fix depends on a choice only the author can make:** use `question`, and name the options. If part of the fix is settled, split it: an `issue` or `todo` for that part, and a `question` for the choice. A finding that needs the author's decision should look like one.
 - **Unsure whether to use `note` or `thought`:** use `note`, because it tells the reader plainly that they can skip it.
 
 ## Choosing decorations

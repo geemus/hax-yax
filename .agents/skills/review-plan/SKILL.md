@@ -13,7 +13,7 @@ description: >
 license: Apache-2.0
 metadata:
   author: geemus
-  version: "1.3"
+  version: "1.5"
 ---
 
 # Review Plan
@@ -83,18 +83,7 @@ Work through every dimension in order. Note findings for each. Only skip a dimen
 
 ### 3. Format all findings with format-review-comments
 
-When presenting multiple findings, prefix each with a letter (a., b., c., …) so individual items can be referenced by letter.
-
-Apply the `format-review-comments` skill to every comment. Choose the label that matches the severity and intent:
-
-| Situation | Recommended label |
-|-----------|------------------|
-| Blocks reliable execution | `issue (blocking)` |
-| Strong improvement | `suggestion` |
-| Minor wording or style | `nitpick` |
-| Needs clarification | `question` |
-| Small unambiguous fix | `todo` |
-| Informational only | `note` |
+Choose labels and decorations as `format-review-comments` describes. Add `(blocking)` when the finding would stop an agent from carrying out the plan reliably.
 
 ### 4. Write a review summary
 

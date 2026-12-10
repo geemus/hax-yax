@@ -14,7 +14,7 @@ description: >
 license: Apache-2.0
 metadata:
   author: geemus
-  version: "1.4"
+  version: "1.5"
 ---
 
 # Review AGENTS.md
@@ -83,16 +83,7 @@ Distinguish severities by intent:
 
 ### 4. Format all findings with format-review-comments
 
-Apply the `format-review-comments` skill to every comment. Choose the label that matches the severity and intent:
-
-| Situation | Recommended label |
-|-----------|------------------|
-| Causes incorrect or unsafe agent behavior | `issue (blocking)` |
-| Strong improvement | `suggestion` |
-| Minor style or wording | `nitpick` |
-| Ambiguous reference that may or may not be wrong | `question` |
-| Small unambiguous fix | `todo` |
-| Informational only | `note` |
+Choose labels and decorations as `format-review-comments` describes. Add `(blocking)` when the finding would cause incorrect or unsafe agent behavior.
 
 ### 5. Suggest inline fixes for unambiguous findings
 
