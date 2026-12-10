@@ -149,7 +149,7 @@ Post through the `post-to-github` skill, handing it the text approved in step 9 
 1. Update the issue title and body with the new plan.
 2. Post the change-summary comment on the issue.
 
-**Sub-issues**: If sub-issue tracking was agreed in step 1, create a child issue for each phase. Link each child to the parent by adding a line to the parent issue body: `- Sub-issue: #<number> — <phase name>`.
+**Sub-issues**: If sub-issue tracking was agreed in step 1, create a child issue for each phase through `post-to-github`, so each child body also starts with the callout. Link each child to the parent by adding a line to the parent issue body: `- Sub-issue: #<number> — <phase name>`.
 
 > **Side effect**: creating sub-issues also modifies the parent issue body to add `Sub-issue: #<number>` reference lines.
 
