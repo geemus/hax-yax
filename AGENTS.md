@@ -36,7 +36,7 @@ Skills are available under the `hax-yax` namespace (e.g., `/hax-yax:upsert-plan`
 
 Each skill is a **directory** named after the skill containing a `SKILL.md` file with YAML frontmatter and Markdown instructions.
 
-For full format rules, naming constraints, progressive disclosure levels, and a worked example, read `.agents/skills/upsert-skill/references/skill-format.md`. To create, update, or delete skills using guided steps, use the **`upsert-skill`** skill (`/upsert-skill`).
+For full format rules, naming constraints, progressive disclosure levels, and a worked example, read `.agents/skills/upsert-skill/references/skill-format.md`. To create, update, rename, or delete skills using guided steps, use the **`upsert-skill`** skill (`/upsert-skill`).
 
 ## Available Skills
 
@@ -57,7 +57,7 @@ For full format rules, naming constraints, progressive disclosure levels, and a 
 
 ## Adding or Managing Skills
 
-To create, update, or delete skills with guided steps and correct conventions, use the **`upsert-skill`** skill (`/upsert-skill`). To learn the skill format first, read `.agents/skills/upsert-skill/references/skill-format.md`.
+To create, update, rename, or delete skills with guided steps and correct conventions, use the **`upsert-skill`** skill (`/upsert-skill`). To learn the skill format first, read `.agents/skills/upsert-skill/references/skill-format.md`.
 
 ## Git Workflow
 

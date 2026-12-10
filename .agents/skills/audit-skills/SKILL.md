@@ -118,12 +118,11 @@ validate all skills
 **Sample trigger-conflict finding:**
 
 ```
-suggestion: upsert-skill and audit-skills both trigger on "audit skills"
+suggestion: review-skill and audit-skills both trigger on "audit skills"
 
-Both skills list "audit skills" as a trigger phrase. Add DO NOT TRIGGER
-disambiguation to clarify that upsert-skill handles structural audits as
-part of lifecycle management while audit-skills produces a full library
-health report.
+Both skills list "audit" as a trigger word. Add DO NOT TRIGGER
+disambiguation to clarify that review-skill evaluates a single skill
+while audit-skills produces a full library health report.
 ```
 
 **Sample structural finding:**

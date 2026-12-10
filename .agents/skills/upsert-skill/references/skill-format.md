@@ -45,7 +45,7 @@ allowed-tools:            # optional: restrict tool access within the skill
 - **Specificity over brevity**: single-word names are almost always too vague — `pdf` says nothing about what happens to the PDF
 - **Name for outcome, not implementation**: use `analyze-sentiment` not `run-bert-v2`; callers should not need to know the underlying tool or model
 - **Avoid reserved words**: do not use `anthropic`, `claude`, or other trademark terms as the skill name or prefix
-- **Namespace prefixes for large repos**: when a repository has 10 or more skills, prefix related skills with a shared namespace (e.g. `orders-search`, `orders-refund`) to make discovery easier and prevent name collisions
+- **Group related skills by verb**: related skills that share a verb read well together and sort side by side (`review-pr`, `review-plan`, `review-skill`)
 
 ### `description` rules
 
@@ -80,7 +80,7 @@ The `description` field is the primary discovery mechanism — agents match it a
 |-----------|----------------|---------------------------|
 | "create a commit", "save my changes", "commit this" | `create-commit` | *commit, stage files, write a commit message* |
 | "review this PR", "can you audit this diff" | `review-pr` | *pull request review, audit a diff* |
-| "make a plan", "create plan skill", "scope out this work" | `upsert-plan` | *work plan, scope out, define tasks* |
+| "make a plan", "break down this task", "scope out this work" | `upsert-plan` | *work plan, scope out, define tasks* |
 | "clean up this draft", "polish my writing" | `refine-prose` | *polish prose, clarity, written output* |
 
 **Tips:**
@@ -147,11 +147,9 @@ Agents treat lists as complete unless told otherwise, so a list of examples sile
 |-------|---------|-------------|-------------|
 | 1 | `name` + `description` frontmatter | Always (startup) | ~100 tokens |
 | 2 | `SKILL.md` body | When skill is triggered | < 5,000 tokens |
-| 3 | `scripts/`, `references/`, `assets/` | On demand, via Bash | Unlimited |
+| 3 | `scripts/`, `references/`, `assets/` | On demand, when the instructions reference them | Unlimited |
 
 Keep `SKILL.md` lean. Move large examples, schemas, and reference docs into `references/` or `assets/` and instruct agents to read them on demand.
-
-**Do not** add a progressive disclosure table to individual `SKILL.md` files. The table above describes how the system works; copying it into each skill is redundant and should be removed when found.
 
 ## Worked Example
 
