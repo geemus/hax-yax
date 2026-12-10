@@ -1,25 +1,24 @@
 ---
 name: review-pr
 description: >
-  Conducts systematic pull request reviews across logic, security, performance,
-  test coverage, and documentation. Uses the format-review-comments skill to
-  format all feedback. Use when the user asks to review a pull request, audit a
-  diff, or give structured feedback on proposed code changes — also triggered by
-  "look at this PR", "check PR #N", "can you review this", or "give feedback on
-  this diff".
-  TRIGGER when: user asks to review a pull request, audit a diff, or give
-  feedback on proposed code changes.
-  DO NOT TRIGGER when: user asks to review, evaluate, or audit a skill file
-  (use review-skill instead).
+  Reviews a pull request, branch, or local diff across logic, security,
+  performance, test coverage, documentation, and agent guidance. On the user's
+  own branch, fixes findings and commits them; on someone else's PR, offers to
+  post findings as comments. Use when the user asks to review a PR or diff —
+  also triggered by "look at this PR", "check PR #N", "review my changes",
+  "review my branch", or "give feedback on this diff".
+  TRIGGER when: user asks to review a pull request, branch, or code diff.
+  DO NOT TRIGGER when: user asks to review a skill (use review-skill), a work
+  plan (use review-plan), or an AGENTS.md/CLAUDE.md file (use review-agents-md).
 license: Apache-2.0
 metadata:
   author: geemus
-  version: "1.14"
+  version: "1.15"
 ---
 
 # Review PR
 
-Conducts a structured, multi-dimensional review of a pull request and formats every comment using the `format-review-comments` skill.
+Conducts a structured, multi-dimensional review of a pull request, branch, or local diff and formats every comment using the `format-review-comments` skill. Side effects: on the user's own branch it edits files and commits the fixes locally (step 7); it posts to GitHub only when the user asks (step 8).
 
 ## Instructions
 
@@ -27,20 +26,23 @@ Conducts a structured, multi-dimensional review of a pull request and formats ev
 
 Accept the PR as:
 - A GitHub PR URL (e.g. `https://github.com/owner/repo/pull/42`)
-- A bare PR number (e.g. `42`) — infer the repo from `git remote get-url origin`
-- A local diff or branch name — use `git diff <base>..<head>` to obtain the diff
+- A bare PR number (e.g. `42`)
+- A branch name: use the base the user or calling skill names, otherwise the repo's default branch (`gh repo view --json defaultBranchRef --jq .defaultBranchRef.name`). Run `git diff <base>...<branch>`. The three-dot form diffs from the merge base, so commits that landed on the base after the branch was cut don't show up as reverts.
+- Uncommitted local changes: run `git diff HEAD`
 
 If no PR is specified, ask the user: "Which PR would you like me to review? Provide a URL, PR number, or branch name."
 
-Fetch the PR diff and description before proceeding.
+Fetch the diff, and the PR description if there is one, before proceeding.
 
 ### 2. Read the PR description
 
 Understand the stated intent: what problem does the PR solve, what approach the author took, and what is explicitly out of scope. Use this as the lens for all review dimensions below.
 
+If there is no PR, use the commit messages (`git log <base>..<branch>`) as the stated intent, and skip the Documentation question about PR description accuracy.
+
 ### 3. Review each dimension
 
-Work through every dimension in order. For each, read the relevant changed files and note findings. You do not need to comment on every dimension — skip a dimension only when the diff contains no changed lines that could affect it. Examples: skip Security when the only changes are to Markdown or CSS files; skip Performance when the only changes are to configuration or documentation; skip Test coverage when the PR is a documentation-only change.
+Work through every dimension in order. For each, read the relevant changed files and note findings. You do not need to comment on every dimension — skip a dimension only when the diff contains no changed lines that could affect it. Examples: skip Security when the only changes are to Markdown or CSS files; skip Performance when the only changes are to configuration or documentation; skip Test coverage when the PR is a documentation-only change. The questions under each dimension are starting points, not a complete checklist: also flag anything else that would stop the change from working as intended.
 
 #### Logic and correctness
 
@@ -84,8 +86,6 @@ Work through every dimension in order. For each, read the relevant changed files
 
 ### 4. Format all feedback with format-review-comments
 
-**Output:** Write all review comments to the conversation. Post them to the PR only when the user asks, following step 8.
-
 Choose labels and decorations as `format-review-comments` describes. Add `(blocking)` when the finding must be fixed before the PR can merge.
 
 ### 5. Write a review summary
@@ -109,11 +109,11 @@ Refine before acting on any finding, so the text the user sees, the fixes you ma
 
 After presenting findings and the summary:
 
-- **Actionable findings** (`issue (blocking)`, `suggestion`, `nitpick`, `todo`): the next step depends on who wrote the change.
-  - **The user's own change** (a local branch, or a PR whose author matches `gh api user --jq .login`): fix each finding immediately using the available tools, then invoke the `create-commit` skill to commit all fixes together. Do not proceed until all actionable findings are resolved.
+- **Actionable findings** (any `issue`, `todo`, `suggestion`, `nitpick`, `chore`, and the narrower `typo`, `polish`, `quibble`): the next step depends on who owns the change.
+  - **The user's own change**: a PR whose author matches `gh api user --jq .login`, or a local branch or diff with no PR. Check ownership by PR author when the branch has a PR, so a branch made with `gh pr checkout` still counts as someone else's. If the PR's head branch isn't checked out, ask before switching, since the working tree may have uncommitted changes. Fix each finding, then invoke the `create-commit` skill to commit all fixes together. Don't push; tell the user the fixes are committed locally, so they decide when the PR changes.
   - **Someone else's PR:** do not change or commit to their branch. Offer to post the findings as comments, following step 8.
-- **Notes** (`note`): surface to the user as informational; no action required.
-- **Questions** (`question`): ask the user for clarification before proceeding.
+- **Informational** (`note`, `thought`): surface to the user; no action required.
+- **Questions** (`question`): ask the user before acting on the finding. If a calling skill says to run without stopping, list questions in the output instead of asking, and treat a blocking question as unresolved, so an unattended run neither stalls nor drops the question.
 
 ### 8. Post comments (only when asked)
 
@@ -139,7 +139,7 @@ Post nothing unless the user asks. When they do, choose what to post, then hand 
 ```
 /review-pr feature/my-branch
 ```
-The agent will run `git diff main..feature/my-branch` to obtain the diff.
+The agent will run `git diff main...feature/my-branch` to obtain the diff.
 
 **Sample output (logic finding):**
 ```
@@ -166,5 +166,16 @@ for attempt := 0; attempt < maxRetries; attempt++ {
 
 **Sample output (summary):**
 ```
-note: overall this PR is close to merge-ready. One blocking nil-dereference must be fixed; the two suggestions and one nitpick are optional. Test coverage is thorough. Documentation dimension was skipped — no public API surface changed.
+note: overall this PR is close to merge-ready. One blocking nil-dereference must be fixed before merge; the two suggestions and one nitpick improve the code but don't block it. Test coverage is thorough. No dimensions were skipped.
+```
+
+**Sample output (step 7 on the user's own branch):**
+```
+Fixed 3 findings on feature/my-branch:
+a. issue (blocking): added a length guard before `items[0]` in `processItems`
+b. suggestion: added exponential backoff to the retry loop
+c. nitpick: renamed `tmp` to `pending`
+
+Committed via create-commit: a1b2c3d fix: guard empty input and back off retries
+Not pushed; push when you're ready to update the PR.
 ```
