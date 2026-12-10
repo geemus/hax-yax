@@ -15,7 +15,7 @@ Skip the entire file if it matches any of these:
 
 ## Content patterns
 
-Scan file content for these patterns (case-insensitive where noted):
+Scan file content for these patterns, case-insensitively. They are examples, not a complete list: also flag anything else that plainly looks like a credential.
 
 ### Explicit secret assignments
 
@@ -34,6 +34,15 @@ Any variable assignment where the name strongly implies a credential and the val
 | GCP service account | `"type": "service_account"` inside a JSON file |
 | Azure connection string | `DefaultEndpointsProtocol=https;AccountName=` |
 
+### Prefixed tokens
+
+| Service | Pattern |
+|---------|---------|
+| GitHub | `gh[pousr]_[A-Za-z0-9]{20,}`, `github_pat_[A-Za-z0-9_]{20,}` |
+| Slack | `xox[abprs]-[A-Za-z0-9-]{10,}` |
+| Stripe live key | `sk_live_[A-Za-z0-9]{20,}` |
+| Google API key | `AIza[0-9A-Za-z_-]{35}` |
+
 ### Private keys (PEM format)
 
 ```
@@ -45,7 +54,7 @@ Any variable assignment where the name strongly implies a credential and the val
 Flag values that are 20+ characters of base64 or hex assigned to a variable whose name contains `key`, `token`, `secret`, `password`, `credential`, or `auth`:
 
 ```
-(key|token|secret|password|credential|auth)\s*[=:]\s*["']?[A-Za-z0-9+/=]{20,}["']?
+(key|token|secret|password|credential|auth)\w*\s*[=:]\s*["']?[A-Za-z0-9+/=_-]{20,}["']?
 ```
 
 Use this as a heuristic — false positives are acceptable; it is better to flag and ask than to miss a real secret. The confirmation in `SKILL.md` step 5 is where the user can overrule a false positive.

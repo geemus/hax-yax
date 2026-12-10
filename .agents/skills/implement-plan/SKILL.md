@@ -15,7 +15,7 @@ description: >
 license: Apache-2.0
 metadata:
   author: geemus
-  version: "1.5"
+  version: "1.6"
 ---
 
 # Implement Plan
@@ -65,7 +65,7 @@ After all tasks are implemented, write a brief summary of what was done, then im
 
 ### 4. Commit via create-commit
 
-Immediately after all tasks are complete, invoke the `create-commit` skill (`/create-commit`) — do not pause, summarize and stop, or ask for confirmation. Proceed directly. The one exception is `create-commit`'s own pause: if it skips a file (a detected secret, an artifact, or a binary), it asks the user before committing, because the commit would be partial. Wait for that answer rather than overriding it.
+Immediately after all tasks are complete, invoke the `create-commit` skill (`/create-commit`) — do not pause, summarize and stop, or ask for confirmation. Proceed directly. The exception is `create-commit`'s own pauses: it asks the user before committing when it blocks a file as a suspected secret, and before staging when the untracked files are ambiguous. Wait for that answer rather than overriding it.
 
 Wait for the commit to succeed, then proceed immediately to step 5. If `create-commit` reports nothing to commit, note this and proceed immediately to step 5 — do not stop.
 
