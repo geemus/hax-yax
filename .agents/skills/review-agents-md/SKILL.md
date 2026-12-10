@@ -2,11 +2,10 @@
 name: review-agents-md
 description: >
   Audits AGENTS.md files and equivalent agent instruction files (CLAUDE.md,
-  CURSOR.md, Copilot instructions) for completeness, accuracy, and
+  Copilot and Cursor instructions) for completeness, accuracy, and
   agent-friendliness, producing structured, actionable feedback. Cross-references
   file paths, scripts, and branch names against the actual repository to catch
-  stale or incorrect guidance. Formats every finding with format-review-comments
-  and runs a refine-prose pass before presenting results.
+  stale or incorrect guidance, and flags text the file could lose.
   TRIGGER when: user asks to review, audit, check, inspect, analyze, or
   evaluate an AGENTS.md, CLAUDE.md, or agent instruction file.
   DO NOT TRIGGER when: user asks to review a pull request (use review-pr
@@ -14,12 +13,12 @@ description: >
 license: Apache-2.0
 metadata:
   author: geemus
-  version: "1.5"
+  version: "1.6"
 ---
 
 # Review AGENTS.md
 
-Audits agent instruction files for completeness, accuracy, and agent-friendliness across six dimensions, with cross-referencing checks to verify that paths, scripts, and branch names mentioned in the file actually exist in the repository.
+Audits agent instruction files for completeness, accuracy, and agent-friendliness across six dimensions, with cross-referencing checks to verify that paths, scripts, and branch names mentioned in the file actually exist in the repository. The review is read-only: it runs commands such as `git` and `ls` to check references, and never edits the file.
 
 ## Instructions
 
@@ -27,63 +26,32 @@ Audits agent instruction files for completeness, accuracy, and agent-friendlines
 
 If the user provides a file path or filename as an argument (e.g., `/review-agents-md CLAUDE.md`), use that file directly and skip to Step 2. If the file does not exist, stop and report: "File `<path>` not found. Provide a valid path to an agent instruction file."
 
-Otherwise, search the repository for agent instruction files. Look for any of the following:
+Otherwise, list files in the repository (e.g., with `Glob` or `ls`) to find agent instruction files. The following are common locations, not a complete list:
 
-- `AGENTS.md` (worktree root)
+- `AGENTS.md`, at the worktree root or in any subdirectory (the AGENTS.md standard lets a subdirectory's file govern that subtree)
 - `CLAUDE.md` (worktree root or `.claude/CLAUDE.md`)
-- `CURSOR.md` (worktree root)
-- `.github/copilot-instructions.md`
-- `.cursorrules`
+- `.github/copilot-instructions.md` and `.github/instructions/*.instructions.md`
+- `.cursorrules` and `.cursor/rules/`
 
-Use `Glob` or `Bash` to locate all matches.
+Resolve symlinks, and treat a file whose only content is an import (such as `@AGENTS.md`) as the file it imports, so each real file appears once. A `CLAUDE.md` that links to `AGENTS.md` is one file, and asking the user to choose between them wastes a turn.
 
 - **Exactly one file found:** proceed with that file.
-- **Multiple files found:** list each path and ask the user: "I found the following agent instruction files. Which would you like me to review?" Wait for confirmation before continuing.
-- **No files found:** stop and tell the user: "No agent instruction file found in this repository. Expected AGENTS.md, CLAUDE.md, CURSOR.md, or .github/copilot-instructions.md."
+- **Multiple distinct files found:** list each path and recommend `AGENTS.md`, since other agents' files usually point to it. Offer to review all of them. Wait for the user's answer before continuing.
+- **No files found:** stop and tell the user: "No agent instruction file found in this repository. Expected AGENTS.md, CLAUDE.md, .github/copilot-instructions.md, .cursorrules, or .cursor/rules/."
 
 ### 2. Read the target file
 
-Read the full contents of the chosen file before reviewing. Do not begin reviewing until the file has been read in full.
+Read the full file before reviewing. If it imports other files (`@path` lines in `CLAUDE.md`), read those too: the agent receives their content as part of the file, so reviewing without them misjudges what the agent sees.
 
 ### 3. Review each dimension
 
-Read `assets/review-checklist.md` before starting. Work through every dimension in order, applying each checklist item and noting findings as you go. Record whether an inline fix is clear and unambiguous for each finding.
+Read `assets/review-checklist.md`, then work through its six dimensions in order: Completeness, Accuracy, Agent-friendliness, Freshness, Scope coherence, and Leanness. Each dimension's severity guidance lives in the checklist. For each finding, note whether an inline fix is clear and unambiguous.
 
-The six dimensions are:
-
-#### Completeness
-
-Does the file cover all essential topics an agent needs to operate correctly? Flag missing sections as `suggestion` unless their absence would cause unsafe or incorrect agent behavior, in which case use `issue (blocking)`.
-
-#### Accuracy (cross-referencing)
-
-Do all references in the file point to things that actually exist? Surface ambiguous results (external tools, generated files) as `question` or `suggestion`, not `issue (blocking)`, unless a path is clearly wrong.
-
-#### Agent-friendliness
-
-Can an agent follow the instructions without human interpretation? Flag ambiguity that could cause unsafe or conflicting behavior as `issue (blocking)`; vague guidance that reduces consistency as `suggestion`.
-
-#### Freshness
-
-Does the documented state match the actual repository? Flag stale references (documented items that no longer exist) as `issue`; undocumented items that exist in the repo as `suggestion`.
-
-#### Scope coherence
-
-Is the file focused on agent guidance, or does it duplicate README/CHANGELOG content or serve a mixed audience? Flag content that actively misleads an agent as `issue (blocking)`; content that belongs elsewhere as `suggestion`.
-
-#### Leanness
-
-Does the file avoid duplicating information already present in source-level documentation (docstrings, doc comments, header comments, or language-native annotations such as JSDoc, Rustdoc, Godoc, `@moduledoc`)? For each section that describes a specific code unit — a module, package, class, function, type, callback, struct, byte-level layout, error code, or symbol table — locate the corresponding source file and compare wording. Apply the heuristic: *if a future agent could find this information by reading the source, it should not also appear in full here — replace with a pointer*.
-
-Distinguish severities by intent:
-
-- **`suggestion`** — *pointer preferred*: section could collapse to a one-line pointer to the authoritative source, but the full prose is defensible
-- **`issue`** — *verbatim duplicate*: section repeats source documentation verbatim or near-verbatim, creating two places to maintain
-- **`issue (blocking)`** — *bloat impairs usability* (rare): accumulated duplication has grown the file to the point that an agent struggles to locate actionable guidance
+Before finishing, compare what the review adds with what it removes. Completeness mostly finds sections to add; if the review suggests new text, check that it also looked for text to cut, so files don't grow with every pass.
 
 ### 4. Format all findings with format-review-comments
 
-Choose labels and decorations as `format-review-comments` describes. Add `(blocking)` when the finding would cause incorrect or unsafe agent behavior.
+Choose labels and decorations as `format-review-comments` describes, and blocking status as the checklist's severity guidance gives it.
 
 ### 5. Suggest inline fixes for unambiguous findings
 
@@ -104,31 +72,19 @@ Format the summary as a `note` conventional comment.
 
 Apply the `refine-prose` skill to all output before presenting it. Then present all findings and the summary to the user.
 
+Do not edit the reviewed file. The user decides which findings to apply, using `upsert-agents-md`.
+
 ## Examples
 
 **Auto-detection, single file:**
 ```
 /review-agents-md
 ```
-Finds `AGENTS.md` in the worktree root and proceeds automatically.
-
-**Sample output — no agent instruction file found:**
-```
-No agent instruction file found in this repository. Expected AGENTS.md, CLAUDE.md, CURSOR.md, or .github/copilot-instructions.md.
-```
+Finds `AGENTS.md` in the worktree root and proceeds automatically. If `CLAUDE.md` is a symlink to it, there is still only one file to review.
 
 **Explicit target:**
 ```
 /review-agents-md CLAUDE.md
-```
-
-**Multiple files detected:**
-```
-I found the following agent instruction files:
-- AGENTS.md
-- CLAUDE.md
-
-Which would you like me to review?
 ```
 
 **Sample output — accuracy finding (missing path):**
@@ -154,9 +110,10 @@ Replace with an explicit rule:
 
 **Sample output — freshness finding:**
 ```
-issue: the Skills table lists `create-plan` but `.agents/skills/create-plan/` does not exist in the repository — this entry is stale
+suggestion: `scripts/release.sh` exists in the repository but the file never mentions it — an agent preparing a release won't know to use it
 
-Remove the `create-plan` row from the table.
+Add to the Tooling section:
+> Run `scripts/release.sh <version>` to tag and publish a release.
 ```
 
 **Sample output — leanness finding (verbatim duplicate):**
@@ -167,15 +124,15 @@ Replace the section with a one-line pointer:
 > See the doc comment for `Cache` at `src/cache.ts`.
 ```
 
-**Sample output — leanness finding (pointer preferred):**
+**Sample output — leanness finding (delivered another way):**
 ```
-suggestion: the "Frame format" section reproduces the byte-level layout already documented in the docstring for `wire.Frame` (wire/frame.py) — full prose is defensible for quick reference, but a pointer would reduce drift
+suggestion: the Available Skills table repeats each skill's `description`, which the agent already loads with the skill — two copies to keep in sync
 
-Consider replacing with:
-> Frame layout is defined in the docstring for `wire.Frame` at `wire/frame.py`.
+Replace the table with a pointer:
+> Skills live under `.agents/skills/`; each `SKILL.md` describes when to use it.
 ```
 
 **Sample output — summary:**
 ```
-note: overall this AGENTS.md needs minor improvements before it reliably guides agents. One blocking issue: the skills table references a skill directory that no longer exists. Two suggestions address vague conventions and a missing security section. Cross-referencing found all file paths accurate. Scope coherence is strong — the file stays focused on agent guidance throughout.
+note: overall this AGENTS.md needs minor improvements before it reliably guides agents. One blocking issue: the Security section never says not to commit `.env`, which the repo's `.gitignore` doesn't exclude. Two suggestions address vague conventions and a skills table that repeats each skill's description. Cross-referencing found all file paths accurate. Scope coherence is strong — the file stays focused on agent guidance throughout.
 ```
