@@ -1,22 +1,20 @@
 ---
 name: review-skill
 description: >
-  Evaluates whether a skill is effective — covering instruction clarity, rationale,
-  trigger discoverability, example completeness, composability, scope
-  coherence, and leanness.
-  Reads the full skill directory including supporting files (scripts, references, assets) before reviewing.
-  Formats every finding with format-review-comments and suggests inline fixes
-  for unambiguous issues. Use when the user asks to review, audit, or evaluate
-  a skill.
-  TRIGGER when: user asks to review a skill, audit a skill, evaluate skill
-  quality, or check if a skill is well-written.
+  Evaluates whether a single skill is effective across instruction clarity,
+  rationale, trigger discoverability, example completeness, composability,
+  scope coherence, and leanness. Formats findings with format-review-comments
+  and suggests inline fixes where the fix is unambiguous.
+  TRIGGER when: user asks to review, audit, critique, or evaluate a skill, or
+  to check whether a skill is well-written.
   DO NOT TRIGGER when: user asks to create, update, rename, or delete a skill
-  (use upsert-skill instead), or to review a pull request (use review-pr
-  instead).
+  (use upsert-skill instead); to audit the whole skill library or check for
+  trigger conflicts across skills (use audit-skills instead); or to review a
+  pull request (use review-pr instead).
 license: Apache-2.0
 metadata:
   author: geemus
-  version: "1.5"
+  version: "1.6"
 ---
 
 # Review Skill
@@ -28,23 +26,18 @@ Evaluates a skill for effectiveness — not just structural validity — across 
 ### 1. Identify the target skill
 
 Accept the skill as:
-- A skill name (e.g. `create-plan`) — resolve to `.agents/skills/<name>/`
-- A path (e.g. `.agents/skills/create-plan/`) — use directly
+- A skill name (e.g. `create-commit`) — resolve to `.agents/skills/<name>/`
+- A path (e.g. `.agents/skills/create-commit/`) — use directly
 
-Confirm the skill directory exists before proceeding. If it does not exist, stop and tell the user: "Skill directory `<path>` not found. Provide a valid skill name or path."
+Confirm the skill directory exists before proceeding. If it does not exist, stop and tell the user: "Skill directory `<path>` not found. Provide a skill name from `.agents/skills/`, or the path to a skill directory elsewhere."
 
 ### 2. Read the skill in full
 
-Read `SKILL.md` first. Then read every supporting file present:
-- `scripts/` — all executable scripts
-- `references/` — all reference documents
-- `assets/` — all templates and examples
-
-Do not begin reviewing until all files have been read. A finding that misses information in supporting files is an incomplete finding.
+Read `SKILL.md` first, then every other file in the skill directory, such as those under `scripts/`, `references/`, and `assets/`. Do not begin reviewing until all files have been read. A finding that misses information in supporting files is an incomplete finding.
 
 ### 3. Review each dimension
 
-Work through every dimension in order. For each, apply the evaluation questions and note findings. Only the **example completeness** dimension may be skipped — and only when the skill is a single-step utility with self-evident output. All other six dimensions are mandatory. For each finding, note whether an inline fix is clear and unambiguous.
+Work through every dimension in order. The questions under each dimension are starting points, not a complete checklist: also flag anything else that would make the skill less effective for an agent. Only the **example completeness** dimension may be skipped, and only when the skill is a single-step utility whose output is self-evident, since examples then show nothing the instructions don't. The other six apply to every skill.
 
 #### Instruction clarity
 
@@ -96,7 +89,7 @@ A skill that explains its rules carries over to situations its author didn't ant
 
 #### Leanness
 
-The other dimensions mostly find things to add; this one finds things to remove. Every line is one more thing an agent reads and a maintainer keeps consistent, and a rule stated in two places tends to drift until the copies disagree. Ask what the skill could lose without changing how an agent behaves. Examples of what to look for (not exhaustive):
+The other dimensions mostly find things to add; this one finds things to remove. Every line is one more thing an agent reads and a maintainer keeps consistent, and a rule stated in two places tends to drift until the copies disagree. Ask what the skill could lose without changing how an agent behaves. Look for:
 
 - Is anything said twice — in the intro and a step, in two steps, or in `SKILL.md` and a reference file? Keep it where the agent acts on it and cut the other copy.
 - Does the skill explain what a capable agent already knows, such as a public spec or a standard tool's behavior? Keep only what is specific to this skill or differs from the default.
@@ -107,18 +100,7 @@ Before finishing, compare what the review adds with what it removes. If it sugge
 
 ### 4. Format all findings with format-review-comments
 
-When presenting multiple findings, prefix each with a letter (a., b., c., …) so individual items can be referenced by letter.
-
-Apply the `format-review-comments` skill to every comment. Choose the label that matches the severity and intent:
-
-| Situation | Recommended label |
-|-----------|------------------|
-| Blocks reliable agent use | `issue (blocking)` |
-| Strong improvement | `suggestion` |
-| Minor style or wording | `nitpick` |
-| Needs clarification | `question` |
-| Small unambiguous fix | `todo` |
-| Informational only | `note` |
+Choose labels and decorations as `format-review-comments` describes. Add `(blocking)` when the finding would stop an agent from using the skill reliably, for example by making it trigger in the wrong place, stall, or give inconsistent output.
 
 ### 5. Suggest inline fixes for unambiguous findings
 
@@ -139,26 +121,23 @@ Format the summary as a `note` conventional comment.
 
 Apply the `refine-prose` skill to all prose output — comments and the summary — before presenting it. Do not apply it to code blocks or inline fix suggestions. Then present all findings and the summary to the user.
 
+Do not edit the reviewed skill. The author decides which findings to apply, using `upsert-skill`.
+
 ## Examples
 
 **Invocation by skill name:**
 ```
-/review-skill create-plan
+/review-skill create-commit
 ```
 
 **Invocation by path:**
 ```
-/review-skill .agents/skills/create-plan/
-```
-
-**Sample output — skill not found:**
-```
-Skill directory `.agents/skills/nonexistent/` not found. Provide a valid skill name or path.
+/review-skill .agents/skills/create-commit/
 ```
 
 **Sample output — instruction clarity finding:**
 ```
-issue (blocking): step 3 says "process the results appropriately" without defining what appropriate means — an agent will make inconsistent choices
+a. issue (blocking): step 3 says "process the results appropriately" without defining what appropriate means — an agent will make inconsistent choices
 
 Replace with explicit instructions:
 > 3. For each result, extract the `title` and `url` fields and write them as a Markdown list item: `- [title](url)`
@@ -166,7 +145,7 @@ Replace with explicit instructions:
 
 **Sample output — rationale finding:**
 ```
-suggestion: step 3 says "never use `git add .`" without a reason — an agent can't tell whether staging a directory with `git add src/` is also off-limits
+b. suggestion: step 3 says "never use `git add .`" without a reason — an agent can't tell whether staging a directory with `git add src/` is also off-limits
 
 Add the reason:
 > Stage files individually — never `git add .` or `git add -A` — so that untracked files you haven't inspected, such as local env files or build output, can't slip into the commit.
@@ -196,5 +175,5 @@ Change to:
 
 **Sample output — summary:**
 ```
-note: overall this skill needs minor improvements before it is reliably discoverable. One blocking issue: step 4 leaves agent behavior undefined for empty inputs. Two suggestions address trigger disambiguation and example coverage. Instruction clarity and scope coherence are strong. Example completeness was partially skipped — the skill is a single-step utility where output format is self-evident.
+note: overall this skill needs minor improvements before it is reliably discoverable. One blocking issue: step 4 leaves agent behavior undefined for empty inputs. Two suggestions address trigger disambiguation and example coverage. Instruction clarity and scope coherence are strong. Example completeness was skipped — the skill is a single-step utility where output format is self-evident.
 ```

@@ -14,7 +14,7 @@ description: >
 license: Apache-2.0
 metadata:
   author: geemus
-  version: "1.11"
+  version: "1.13"
 ---
 
 # Review PR
@@ -86,20 +86,7 @@ Work through every dimension in order. For each, read the relevant changed files
 
 **Output:** Write all review comments to the conversation. Post them to the PR only when the user asks, following step 8.
 
-When presenting multiple findings, prefix each with a letter (a., b., c., …) so individual items can be referenced by letter.
-
-Apply the `format-review-comments` skill to every comment you write. Choose the label that matches the severity and intent:
-
-| Situation | Recommended label |
-|-----------|------------------|
-| Must be fixed before merge | `issue (blocking)` |
-| Strong recommendation | `suggestion` |
-| Minor style or preference | `nitpick` |
-| Needs clarification | `question` |
-| Small unambiguous fix | `todo` |
-| Informational only | `note` |
-
-For the full label and decoration reference, read `../format-review-comments/references/conventional-comments-spec.md`.
+Choose labels and decorations as `format-review-comments` describes. Add `(blocking)` when the finding must be fixed before the PR can merge.
 
 ### 5. Write a review summary
 

@@ -10,7 +10,7 @@ description: >
 license: Apache-2.0
 metadata:
   author: geemus
-  version: "1.4"
+  version: "1.5"
 ---
 
 # Conventional Comments
@@ -58,6 +58,8 @@ label (decorations): subject
 - **decorations** — optional; in parentheses, comma-separated with no space after the comma, e.g. `(blocking)` or `(test,if-minor)`
 - **subject** — a one-line summary; the main message
 - **discussion** — optional; reasoning, a suggested fix, or a link to a related issue or discussion
+
+When presenting several findings, prefix each with a letter (`a.`, `b.`, `c.`, …) so the reader can refer to one by letter.
 
 ## Core labels
 
