@@ -65,33 +65,12 @@ If nothing is staged after exclusions, stop and tell the user what was skipped a
 
 ### 4. Generate commit message
 
-Read the staged diff:
+Read the staged diff with `git diff --cached` and write a [Conventional Commits](https://www.conventionalcommits.org) message.
 
-```
-git diff --cached
-```
+Follow the repo's own conventions first: check AGENTS.md/CLAUDE.md, the commitlint config, and `git log --oneline -10`. Where the repo sets none, use these defaults:
 
-Derive the message following [Conventional Commits](https://www.conventionalcommits.org):
-
-```
-<type>[optional scope]: <subject>
-
-[optional body]
-
-[optional footer]
-```
-
-Follow the repo's own commit conventions first — check AGENTS.md/CLAUDE.md, commitlint config, and `git log --oneline -10`. Use the defaults below only when the repo defines none.
-
-**Type** — pick the best fit, e.g. `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `perf`, `ci`, `build`.
-
-**Scope** — optional; the component or directory most affected (e.g. `feat(api):`).
-
-**Subject** — lowercase imperative mood, no trailing period, ≤72 characters.
-
-**Body** — include when the change is non-obvious: explain *why*, not *what*. Wrap at 72 characters.
-
-**Breaking changes** — append `!` after the type/scope (e.g. `feat(api)!:`) and add a `BREAKING CHANGE: <description>` footer.
+- **Subject**: lowercase imperative mood, no trailing period, ≤72 characters.
+- **Body**: include when the change is non-obvious; explain *why*, not *what*. Wrap at 72 characters.
 
 ### 5. Commit
 
