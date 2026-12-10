@@ -11,7 +11,7 @@ description: >
 license: Apache-2.0
 metadata:
   author: geemus
-  version: "2.7"
+  version: "2.8"
 ---
 
 # Upsert Plan
@@ -133,31 +133,21 @@ Invoke the `refine-prose` skill (`/refine-prose`) on the full plan draft and, in
 
 ### 9. Present the plan
 
-State whether you are in **create mode** (a new issue will be created) or **update mode** (issue #N will be updated in place). Present the finished plan to the user and ask for confirmation before proceeding.
+State whether you are in **create mode** (a new issue will be created) or **update mode** (issue #N will be updated in place). Present the finished plan to the user, starting with the attribution callout that the `post-to-github` skill defines, and ask for confirmation before proceeding.
 
-In update mode, also show the exact change-summary comment that will be posted on issue #N, starting with its attribution callout (see step 10). The comment appears under the user's GitHub account and notifies subscribers as soon as it posts, so deleting it later doesn't undo it; the user should approve its exact text, not just the plan. If the user asks for changes, revise the plan or comment, apply `refine-prose` to the changed text, and present it again.
+In update mode, also show the exact change-summary comment that will be posted on issue #N, starting with its callout. The issue body and the comment both appear under the user's GitHub account, so the user should approve their exact text, not just the plan's content. Showing them now, callout included, lets step 10 post them without asking again. If the user asks for changes, revise the plan or comment, apply `refine-prose` to the changed text, and present it again.
 
 ### 10. Create or update the GitHub issue
 
 Derive the issue title from the Objective: use a concise phrase (under 72 characters) that captures the core action and subject (e.g. "Add rate limiting to the public API").
 
+Post through the `post-to-github` skill, handing it the text approved in step 9 exactly as shown, so the callout stays defined in one place. Tell it the user already approved and refined the text, so it doesn't ask again. If the run is unattended and the user didn't approve the text, say so, so it uses the unreviewed callout.
+
 **Create mode:** Create a new GitHub issue with the derived title and plan body.
 
 **Update mode:**
 1. Update the issue title and body with the new plan.
-2. Post the change-summary comment approved in step 9 on the issue, exactly as shown. Start it with an attribution callout that names the agent you run in and says whether the user reviewed the text. Write it as a GitHub `[!NOTE]` alert, followed by a blank line, so it renders as a box set apart from the summary:
-   - When the user approved the exact text:
-     ```markdown
-     > [!NOTE]
-     > 🤝 Drafted with [Claude Code](https://claude.com/claude-code), reviewed and posted by me
-     ```
-   - When they didn't, such as in an unattended run:
-     ```markdown
-     > [!NOTE]
-     > 🤖 Posted by [Claude Code](https://claude.com/claude-code) without my review
-     ```
-
-   If the user's own instructions (such as a personal CLAUDE.md) define an attribution line, use theirs.
+2. Post the change-summary comment on the issue.
 
 **Sub-issues**: If sub-issue tracking was agreed in step 1, create a child issue for each phase. Link each child to the parent by adding a line to the parent issue body: `- Sub-issue: #<number> — <phase name>`.
 
@@ -207,6 +197,8 @@ If `git remote get-url origin` exits non-zero or returns an unparseable URL, Cla
 
 **Generated issue body structure:**
 ```markdown
+<attribution callout from post-to-github>
+
 ## Objective
 ...
 

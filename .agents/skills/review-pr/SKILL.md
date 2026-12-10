@@ -14,7 +14,7 @@ description: >
 license: Apache-2.0
 metadata:
   author: geemus
-  version: "1.13"
+  version: "1.14"
 ---
 
 # Review PR
@@ -117,26 +117,11 @@ After presenting findings and the summary:
 
 ### 8. Post comments (only when asked)
 
-Post nothing unless the user asks. Comments you post through `gh` appear under the user's account, so readers assume the user wrote them. GitHub also sends notifications as soon as a comment posts, so deleting it later doesn't undo it.
+Post nothing unless the user asks. When they do, choose what to post, then hand it to the `post-to-github` skill, which owns drafting for approval, the attribution callout, and posting:
 
-When the user asks you to post:
-
-1. **Draft first.** Show the exact text of each comment and where it will go: inline on a file and line range, or as a general PR comment. Post only after the user approves. If drafting changes a comment's wording (for example, splitting or rewording a finding to fit an inline comment), apply the `refine-prose` skill to the changed text before showing the draft, since the user approves what gets posted, not what step 6 refined.
-2. **Prefer inline comments** for code in the diff, so the author can reply in place and resolve the thread. GitHub accepts inline comments only on lines in the diff. Use a general comment for feedback about the whole PR or about code outside the diff.
-3. **Start each comment with an attribution callout** that names the agent you run in and says who posted the comment: the user after reviewing it, or the agent without review. Write it as a GitHub `[!NOTE]` alert, followed by a blank line, so it renders as a box set apart from the feedback instead of reading as its first sentence. Replace Claude Code in these examples with the agent you run in:
-   - When the user approved the exact text:
-     ```markdown
-     > [!NOTE]
-     > 🤝 Drafted with [Claude Code](https://claude.com/claude-code), reviewed and posted by me
-     ```
-   - When they didn't:
-     ```markdown
-     > [!NOTE]
-     > 🤖 Posted by [Claude Code](https://claude.com/claude-code) without my review
-     ```
-
-   If the user's own instructions (such as a personal CLAUDE.md) define an attribution line, use theirs.
-4. **Post inline comments** with `gh api repos/{owner}/{repo}/pulls/{number}/comments`. Set `commit_id` to the PR's head SHA, and set `line` and `side` (plus `start_line` and `start_side` for a range). Post general comments with `gh pr comment`.
+1. **Choose the findings.** Post the findings the user asked for, or all of them if they didn't say. Leave out fixes you already made on the user's own branch, since those need no comment.
+2. **Split them by location.** Make each finding about specific lines in the diff its own inline comment on that file and line range. Combine findings about the whole PR, or about code outside the diff, with the summary into one general PR comment.
+3. **Post via `post-to-github`.** Pass each comment with its target. Text carried over unchanged from step 6 is already refined; `post-to-github` refines any wording changed while splitting.
 
 ## Examples
 
