@@ -3,17 +3,19 @@ name: review-plan
 description: >
   Evaluates structured work plans across six quality dimensions — objective
   clarity, task actionability, dependency correctness, acceptance criteria
-  completeness, scope appropriateness, and structural completeness. Formats
-  all findings with format-review-comments. Use when the user asks to review,
-  audit, or evaluate a work plan.
+  completeness, scope appropriateness, and structural completeness. Applies
+  fixes to in-context drafts and offers update mode for plans stored as GitHub
+  issues. Also triggered by "is this plan ready", "critique this plan",
+  "sanity-check my plan", or "look over plan #N".
   TRIGGER when: user asks to review a plan, audit a GitHub issue plan, check
   plan quality, or evaluate task structure.
   DO NOT TRIGGER when: user asks to create or update a plan (use upsert-plan
-  instead), or to review a pull request (use review-pr instead).
+  instead), to execute a plan (use implement-plan instead), or to review a
+  pull request (use review-pr instead).
 license: Apache-2.0
 metadata:
   author: geemus
-  version: "1.5"
+  version: "1.6"
 ---
 
 # Review Plan
@@ -25,24 +27,23 @@ Evaluates a structured work plan across six quality dimensions and formats every
 ### 1. Identify the plan
 
 Accept the plan as:
-- A GitHub issue number (e.g. `#133`) — fetch the issue body from the current repo (infer from `git remote get-url origin`)
-- A GitHub issue URL (e.g. `https://github.com/owner/repo/issues/133`) — fetch the issue body directly
-- An in-context draft — use the plan text already present in the conversation
+- A GitHub issue number (e.g. `#133`): run `gh issue view 133 --json title,body` in the current repo. If it fails, say so and ask for a URL or pasted plan text.
+- A GitHub issue URL (e.g. `https://github.com/owner/repo/issues/133`): run `gh issue view <url> --json title,body`
+- An in-context draft: use the plan text already present in the conversation
 
 If no plan is specified and none is in context, ask: "Which plan would you like me to review? Provide an issue number, URL, or paste the plan text."
-
-Fetch or extract the full plan body before proceeding.
 
 ### 2. Review each dimension
 
 Work through every dimension in order. Note findings for each. Only skip a dimension when the plan contains no content that could affect it (e.g. skip Dependency Correctness for a single-task plan with no stated dependencies).
+
+These checks assume the plan format from `upsert-plan` step 4, which `implement-plan` parses: it orders tasks by `_(depends on: …)_` annotations. For a plan in another format, flag a missing section only when the information it would hold is actually missing, not when it lives under a different heading.
 
 #### Objective clarity
 
 - Is the goal stated in one or two sentences?
 - Is it clear *why* the work matters, not just *what* will be done?
 - Would a new contributor understand what success looks like after reading the Objective alone?
-- Is the Approach section present, and does it name the chosen approach, the reason it was selected over alternatives, and the key tradeoff?
 
 #### Task actionability
 
@@ -61,7 +62,7 @@ Work through every dimension in order. Note findings for each. Only skip a dimen
 
 #### Acceptance criteria completeness
 
-- Does every task or phase have at least one acceptance criterion?
+- Does each task's deliverable show up in at least one acceptance criterion, or is it clearly covered by one?
 - Is each criterion verifiable — paired with an exact command, test, or observable outcome?
 - Does the set of criteria fully cover the Objective? Are any outcomes implied by the Objective missing?
 - Are criteria written as pass/fail conditions, not aspirations?
@@ -77,6 +78,7 @@ Work through every dimension in order. Note findings for each. Only skip a dimen
 #### Structural completeness
 
 - Are all required sections present: Objective, Background, Approach, Tasks, Acceptance Criteria?
+- Does the Approach section name the chosen approach, the reason it was selected over alternatives, and the key tradeoff?
 - Are optional sections (Assumptions, Future Work, Open Questions) present when their absence leaves implicit gaps?
 - Is the Background section grounded in what exists today, not just what will be built?
 - Are agent-instruction files (AGENTS.md, CLAUDE.md) mentioned in a final task when the work touches repo structure, skills, or conventions?
@@ -96,17 +98,17 @@ After per-comment feedback, write a brief summary (3–7 sentences) covering:
 
 Format the summary as a `note` conventional comment.
 
-### 5. Process findings
+### 5. Refine prose
 
-After presenting findings and the summary:
+Apply the `refine-prose` skill to all prose output — comments and the summary — then present all findings and the summary to the user.
 
-- **Actionable findings** (`issue (blocking)`, `suggestion`, `nitpick`, `todo`): apply each fix directly to the plan (edit the issue body or in-context draft as appropriate).
-- **Notes** (`note`): surface to the user as informational; no action required.
-- **Questions** (`question`): ask the user for clarification before proceeding.
+### 6. Process findings
 
-### 6. Refine prose
+After presenting the refined findings and summary:
 
-Apply the `refine-prose` skill to all prose output — comments and the summary — before presenting. Do not apply it to code blocks, commands, or inline fix suggestions. Then present all findings and the summary to the user.
+- **Change requests** (`issue`, `suggestion`, `nitpick`, `todo`, `chore`): for an in-context draft, apply each fix to the draft. For a GitHub issue, don't edit it: the issue body appears under the user's name, so they must approve its exact text. Offer to apply the findings with `upsert-plan` in update mode, which gets that approval, adds the attribution callout, and posts a change summary.
+- **Informational** (`note`, `thought`): surface to the user; no action required.
+- **Questions** (`question`): ask the user for clarification before proceeding. When another skill invoked this one (e.g. `upsert-plan` step 7), don't stop to ask: add each question to the plan's Open Questions section and continue, since the caller presents the plan for approval later.
 
 ## Examples
 
@@ -128,7 +130,7 @@ The agent uses the plan text already present in the conversation.
 
 **Sample output — task actionability finding:**
 ```
-issue (blocking): "Improve the API layer" is not actionable — it has no bounded deliverable, so an agent cannot determine when the task is complete
+a. issue (blocking): "Improve the API layer" is not actionable — it has no bounded deliverable, so an agent cannot determine when the task is complete
 
 Rewrite as a concrete task:
 - [ ] Add rate-limit middleware to all `/api/v1` routes returning HTTP 429 on threshold breach
@@ -136,15 +138,15 @@ Rewrite as a concrete task:
 
 **Sample output — acceptance criteria finding:**
 ```
-suggestion: Task C ("Update documentation") has no acceptance criterion — there is no way to verify it is done
+b. suggestion: no acceptance criterion covers Task C ("Update documentation") — there is no way to verify it is done
 
-Add a verifiable criterion:
+Add a verifiable criterion to the Acceptance Criteria section:
 - AGENTS.md skill table includes the new skill: `grep "skill-name" AGENTS.md`
 ```
 
 **Sample output — dependency finding:**
 ```
-todo: Task D depends on Task B and Task C per the implementation logic, but the annotation is missing
+c. todo: Task D depends on Task B and Task C per the implementation logic, but the annotation is missing
 
 Add:
 - [ ] Task D _(depends on: Task B, Task C)_
@@ -152,5 +154,5 @@ Add:
 
 **Sample output — summary:**
 ```
-note: overall this plan needs minor improvements before it is executable. One blocking issue: Task C lacks a bounded deliverable. Two suggestions address missing acceptance criteria and an undocumented dependency. Structural completeness and objective clarity are strong. Dependency correctness dimension was partially skipped — only one dependency chain exists and it is correctly annotated.
+note: overall this plan needs minor improvements before it is executable. One blocking issue: Task C lacks a bounded deliverable. Two suggestions address missing acceptance criteria and an undocumented dependency. Structural completeness and objective clarity are strong. Dependency correctness is clean: the one dependency chain is correctly annotated.
 ```

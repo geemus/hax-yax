@@ -11,7 +11,7 @@ description: >
 license: Apache-2.0
 metadata:
   author: geemus
-  version: "2.8"
+  version: "2.9"
 ---
 
 # Upsert Plan
@@ -115,7 +115,7 @@ Do not remove tasks that self-review identified as missing or necessary.
 
 ### 7. Review plan
 
-Invoke the `review-plan` skill on the current plan draft. `review-plan` will automatically fix all actionable findings. When `review-plan` returns, immediately continue to step 8 — do not stop or wait for user input.
+Invoke the `review-plan` skill on the current plan draft. It applies its change requests to the draft and adds any questions to Open Questions instead of asking, so continue to step 8 when it returns: step 9 is where the user reviews the plan.
 
 ### 8. Refine prose
 
