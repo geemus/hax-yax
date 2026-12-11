@@ -1,10 +1,13 @@
 ---
 name: upsert-agents-md
 description: >
-  Creates or updates agent instruction files (AGENTS.md, CLAUDE.md) by surveying
-  the repository and generating accurate, current, agent-friendly guidance. Use
-  when the user wants to generate, create, write, update, refresh, or regenerate
-  an AGENTS.md or CLAUDE.md for a repository.
+  Creates or updates agent instruction files (AGENTS.md, CLAUDE.md, Copilot
+  instructions, Cursor rules) by surveying the repository and generating
+  accurate, current, agent-friendly guidance. Use when the user wants to
+  generate, create, write, update, refresh, or regenerate an AGENTS.md,
+  CLAUDE.md, .github/copilot-instructions.md, or .cursorrules for a repository.
+  Prefer this skill over a generic init command for these files, since it also
+  updates existing files and keeps AGENTS.md as the shared source.
   TRIGGER when: user asks to create, generate, write, update, or refresh an
   AGENTS.md, CLAUDE.md, or agent instruction file.
   DO NOT TRIGGER when: user asks to review, audit, check, or evaluate an existing
@@ -12,7 +15,7 @@ description: >
 license: Apache-2.0
 metadata:
   author: geemus
-  version: "1.3"
+  version: "1.4"
 ---
 
 # Upsert AGENTS.md
@@ -21,23 +24,24 @@ Creates or updates agent instruction files by surveying the actual repository an
 
 ## Instructions
 
-### 1. Determine mode and target file
+### 1. Determine target file and mode
 
-**Mode** — if the target file already exists, this is **update mode**; otherwise **create mode**.
+Resolve the worktree root with `git rev-parse --show-toplevel`; every path below is relative to it.
 
-**Target file** — if the user provides a filename argument (e.g. `/upsert-agents-md CLAUDE.md`), use that path. Otherwise, search the repository for existing agent instruction files:
+**Target file** — if the user provides a filename argument (e.g. `/upsert-agents-md CLAUDE.md`), use that path. Otherwise, list files in the repository (e.g. with `Glob` or `ls`) to find agent instruction files. Common locations include the following (not a complete list):
 
-- `AGENTS.md` (worktree root)
-- `CLAUDE.md` (worktree root or `.claude/CLAUDE.md`)
-- `CURSOR.md` (worktree root)
-- `.github/copilot-instructions.md`
-- `.cursorrules`
+- `AGENTS.md`, at the root or in any subdirectory (the AGENTS.md standard lets a subdirectory's file govern that subtree)
+- `CLAUDE.md` (root or `.claude/CLAUDE.md`)
+- `.github/copilot-instructions.md` and `.github/instructions/*.instructions.md`
+- `.cursorrules` and `.cursor/rules/`
 
-Use `Glob` to locate all matches.
+Resolve symlinks, and treat a file whose only content is an import (such as `@AGENTS.md`) as the file it imports, so each real file appears once. A `CLAUDE.md` that links to `AGENTS.md` is one file, and asking the user to choose between them wastes a turn.
 
-- **Exactly one file found:** use it as the target (update mode).
-- **Multiple files found:** list each path and ask the user which to update.
-- **No files found:** default to `AGENTS.md` at the worktree root (create mode).
+- **Exactly one file found:** use it as the target.
+- **Multiple distinct files found:** list each path and recommend `AGENTS.md`, since other agents' files usually point to it. Wait for the user's answer.
+- **No files found:** default to `AGENTS.md` at the root.
+
+**Mode** — if the target file exists, this is **update mode**; otherwise **create mode**.
 
 In **update mode**, read the full contents of the existing file before continuing. Note any intentional customizations (non-standard sections, hand-written prose) to preserve them.
 
@@ -50,18 +54,19 @@ Gather the information needed to write accurate guidance. Work through each area
 - Check `package.json`, `pyproject.toml`, `Cargo.toml`, or equivalent for project name, version, and language
 
 **Directory structure**
-- Run `Glob` with `**/*` (or equivalent) limited to depth 2–3 to produce a representative layout
+- Run `git ls-files | cut -d/ -f1-2 | sort -u` for a representative layout that skips ignored paths such as `node_modules/`
 - Identify key directories: source, tests, scripts, config, docs
 - Note any standard conventions (e.g. `src/`, `.agents/skills/`, `.github/`)
 
 **Skills** *(if `.agents/skills/` exists)*
 - Glob `.agents/skills/*/SKILL.md`
 - For each skill, read the frontmatter `name` and first sentence of `description`
+- Use `/<name>` as the trigger, unless the description says the skill applies automatically; then quote that condition
 - Build the skills table from this data — do not invent entries
 
 **Git workflow**
 - Run `git remote get-url origin` to confirm the remote
-- Run `git branch -a` to identify the default branch and any documented branch naming conventions
+- Run `git symbolic-ref --short refs/remotes/origin/HEAD` (or `gh repo view --json defaultBranchRef`) to find the default branch; scan `git branch -a` for branch naming patterns
 - Check for `CHANGELOG.md`, `.github/`, or commit-lint config
 
 **Tooling and environment**
@@ -81,17 +86,13 @@ Gather the information needed to write accurate guidance. Work through each area
 
 Produce a Markdown document with these sections. Include only sections for which you found actual content — do not add placeholder sections. In **update mode**, preserve any existing section that is not stale; replace or augment sections where the survey found newer information.
 
-**Where information belongs.** Before writing each section, decide whether the content belongs in the agent instruction file at all. Use this heuristic:
+Before writing each section, decide where its content belongs using this table; step 4 prunes anything that slipped through.
 
 | Content type | Home |
 |---|---|
 | How a module works, callback contracts, struct fields, type signatures | In-source documentation (docstrings, doc comments, header blocks) |
 | User-facing setup, installation, and workflow | `README.md` |
 | Agent decision rules — what to prefer, what to avoid, invariants to uphold | `AGENTS.md` (this file) |
-
-For every paragraph or table you are about to write, ask: *could a future agent find this by reading the relevant code or `README.md`?* If yes, emit a one-line pointer (e.g. *"See `Retcon.Message` for the atom/string key contract."*) instead of repeating the prose. If no, emit the full explanation — it has no other home.
-
-**Do not duplicate in-source documentation in the agent instruction file.** Implementation details belong next to the code (in docstrings, doc comments, or whatever each language uses); agent decision rules belong here. Duplicated prose creates two places to keep in sync on every refactor and crowds out the decision rules that justify this file's existence.
 
 #### Repository Purpose *(required)*
 One short paragraph stating what the repository does and who it is for. Write for an agent, not a human reader.
@@ -103,7 +104,7 @@ A fenced code block with an annotated directory tree. Include only paths that ac
 A Markdown table with columns `Skill`, `Trigger`, and `Purpose`. Populate from the survey; do not invent rows.
 
 #### Git Workflow *(required)*
-Cover: default branch name, feature branch naming convention, commit message format (with examples), and PR process. Be explicit — state exact formats, not vague guidance.
+Cover: default branch name, feature branch naming convention, commit message format (with examples), and PR process. Be explicit — state exact formats, not vague guidance. If no conventions are found, state the default branch and say "No commit convention detected — follow existing history."
 
 #### Code Style & Conventions *(include if conventions were found)*
 List formatting rules, language-specific style constraints, and test commands. Use imperative phrasing agents can follow directly.
@@ -114,9 +115,11 @@ Document: secrets management rules, any off-limits destructive operations, and c
 #### Environment *(include if tools or env vars are required)*
 List required CLI tools and environment variables. For each, note what it is used for and where to obtain it.
 
+Apply the `refine-prose` skill to the draft's prose. Leave code blocks, the directory tree, and tables unchanged.
+
 ### 4. Leanness pass
 
-Before self-reviewing, walk the draft section-by-section and prune duplicated prose. For each paragraph, table, or list:
+Walk the draft section-by-section and prune duplicated prose. For each paragraph, table, or list:
 
 1. **Locate the canonical home.** For module behavior, callback contracts, struct fields, type signatures, or function semantics, open the relevant source file and check its in-source documentation — whichever convention the language uses (docstrings, doc comments, top-of-file headers, or equivalent). For setup, installation, or workflow narrative, check `README.md`.
 2. **If the canonical home already covers it:** replace the section's prose with a one-line pointer naming the file or module — e.g. *"See `Retcon.Message` for the atom/string key contract."* or *"See `README.md` § Installation for setup."* Do not also restate the content.
@@ -125,18 +128,9 @@ Before self-reviewing, walk the draft section-by-section and prune duplicated pr
 
 After this pass, every retained paragraph should answer *"what should an agent prefer, avoid, or uphold?"* rather than *"how does this module work?"*
 
-### 5. Self-review
+### 5. Validate the draft
 
-Before presenting, check the draft against the `review-agents-md` checklist dimensions silently:
-
-- **Completeness** — required sections present?
-- **Accuracy** — all paths, branch names, and tool names verified against the actual repo?
-- **Agent-friendliness** — instructions are explicit and imperative, not vague?
-- **Freshness** — no stale references; skills table matches actual skill directories?
-- **Scope coherence** — focused on agent guidance, no README/CHANGELOG duplication?
-- **Leanness** — no section mirrors in-source documentation verbatim; duplicated prose has been replaced with pointers?
-
-Fix any issues found before presenting.
+Write the draft to a scratch file outside the repository and run `review-agents-md` on it. Fix every `issue (blocking)` finding in the draft. Keep `suggestion` findings to show the user in step 6 as optional follow-ups. Validating before approval means the user approves the exact text that gets written.
 
 ### 6. Present the draft
 
@@ -146,34 +140,33 @@ In **update mode**, also briefly describe what changed relative to the existing 
 
 ### 7. Write the file
 
-After confirmation, write the file to the target path. In **update mode**, overwrite the existing file entirely with the approved content.
+After confirmation, write the approved content to the target path. If the target is a symlink, write to the file it resolves to, so the link survives. In **update mode**, overwrite the existing file entirely.
 
-### 8. Validate with review-agents-md
+### 8. Commit
 
-Run the `review-agents-md` skill on the file just written. If it surfaces any `issue (blocking)` findings, address them immediately and re-write the file. Surface `suggestion` findings to the user as follow-up opportunities; do not block.
-
-### 9. Commit
-
-Commit with an appropriate message:
-- **Create mode:** `docs: add AGENTS.md`
-- **Update mode:** `docs: update AGENTS.md` *(or the target filename)*
+Unless a calling workflow (such as `implement-plan`) manages commits itself, commit via the `create-commit` skill, suggesting `docs: add <filename>` (create mode) or `docs: update <filename>` (update mode).
 
 ## Examples
 
-**Create AGENTS.md from scratch:**
+**Create or update, auto-detected:**
 ```
 /upsert-agents-md
 ```
-Finds no existing agent instruction file, surveys the repo, generates `AGENTS.md`, presents it for review, writes it, validates, and commits.
+With no agent instruction file, creates `AGENTS.md`; with one, updates it.
 
-**Update an existing CLAUDE.md:**
+**Update a named file:**
 ```
 /upsert-agents-md CLAUDE.md
 ```
-Reads the existing `CLAUDE.md`, surveys the repo for changes, produces an updated draft, presents the diff summary, writes on confirmation, and validates.
+Reads the existing `CLAUDE.md`, surveys the repo, validates the draft, and presents it with a change summary like this before writing:
 
-**Auto-detect and update:**
 ```
-/upsert-agents-md
+Update mode — CLAUDE.md will be overwritten.
+
+- Revised: Structure (added scripts/), Available Skills (added post-to-github row)
+- Added: Environment (gh CLI, used by gh pr create)
+- Preserved: Repository Purpose, Security, hand-written "Release notes" section
+- Gap: src/parser.ts has no doc comment for its token contract; consider adding one rather than documenting it here
+
+Write this file?
 ```
-Finds `AGENTS.md` in the worktree root, enters update mode automatically.
