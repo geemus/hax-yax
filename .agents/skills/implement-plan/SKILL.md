@@ -15,7 +15,7 @@ description: >
 license: Apache-2.0
 metadata:
   author: geemus
-  version: "1.7"
+  version: "1.8"
 ---
 
 # Implement Plan
@@ -46,6 +46,8 @@ If the branch already has commits ahead of the default branch (`git log <default
 ### 3. Parse and present unchecked tasks
 
 Extract all unchecked checkboxes (`- [ ]`) from the issue body, preserving their order and any phase groupings. Checked tasks (`- [x]`) are already complete; skip them.
+
+If the issue has no task checkboxes, check for sub-issues with `gh api repos/{owner}/{repo}/issues/<N>/sub_issues --jq '.[] | "#\(.number) \(.title) (\(.state))"'`. A parent plan from `upsert-plan` keeps its tasks in its children, so list them and ask which one to implement, then continue from step 1 with that issue.
 
 Respect dependency annotations (e.g. `_(depends on: Task A)_`) to order tasks so every declared dependency comes first. Implement `_(parallel with: Task X)_` tasks sequentially.
 
