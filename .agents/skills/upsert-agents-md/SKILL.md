@@ -15,7 +15,7 @@ description: >
 license: Apache-2.0
 metadata:
   author: geemus
-  version: "1.4"
+  version: "1.5"
 ---
 
 # Upsert AGENTS.md
@@ -59,10 +59,8 @@ Gather the information needed to write accurate guidance. Work through each area
 - Note any standard conventions (e.g. `src/`, `.agents/skills/`, `.github/`)
 
 **Skills** *(if `.agents/skills/` exists)*
-- Glob `.agents/skills/*/SKILL.md`
-- For each skill, read the frontmatter `name` and first sentence of `description`
-- Use `/<name>` as the trigger, unless the description says the skill applies automatically; then quote that condition
-- Build the skills table from this data — do not invent entries
+- Glob `.agents/skills/*/SKILL.md` and note where the skills live
+- Check that each `SKILL.md` has a frontmatter `description`; list any that don't, since the Available Skills pointer in step 3 relies on it
 
 **Git workflow**
 - Run `git remote get-url origin` to confirm the remote
@@ -98,10 +96,10 @@ Before writing each section, decide where its content belongs using this table; 
 One short paragraph stating what the repository does and who it is for. Write for an agent, not a human reader.
 
 #### Structure *(required)*
-A fenced code block with an annotated directory tree. Include only paths that actually exist. Annotate each entry with a brief purpose comment.
+Name only what an agent can't learn by listing the directory: where key content lives, symlinks, generated or off-limits paths, and files whose purpose isn't clear from their names. Use a short bulleted list, or an annotated tree when nesting matters. Leave out paths whose names explain them. An agent can list the repository itself, and a full tree goes stale whenever a file is added.
 
 #### Available Skills *(include only if `.agents/skills/` exists)*
-A Markdown table with columns `Skill`, `Trigger`, and `Purpose`. Populate from the survey; do not invent rows.
+One line saying where skills live and that each `SKILL.md` describes when to use it. Don't copy names and descriptions into a table: runtimes that support skills already load each skill's description, and a copy drifts from it and from any list in `README.md`. In update mode, replace an existing skills table with this pointer and note the change in step 6. Add a table only when the user asks for one, and then build it from each skill's frontmatter `name` and first sentence of `description`, using `/<name>` as the trigger unless the description says the skill applies automatically.
 
 #### Git Workflow *(required)*
 Cover: default branch name, feature branch naming convention, commit message format (with examples), and PR process. Be explicit — state exact formats, not vague guidance. If no conventions are found, state the default branch and say "No commit convention detected — follow existing history."
@@ -163,7 +161,7 @@ Reads the existing `CLAUDE.md`, surveys the repo, validates the draft, and prese
 ```
 Update mode — CLAUDE.md will be overwritten.
 
-- Revised: Structure (added scripts/), Available Skills (added post-to-github row)
+- Revised: Structure (added scripts/), Available Skills (replaced the skills table with a pointer to each SKILL.md)
 - Added: Environment (gh CLI, used by gh pr create)
 - Preserved: Repository Purpose, Security, hand-written "Release notes" section
 - Gap: src/parser.ts has no doc comment for its token contract; consider adding one rather than documenting it here

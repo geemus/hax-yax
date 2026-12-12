@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/); versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased] — 2026-12-12
+
+### Changed
+
+- `upsert-agents-md` v1.5: replace the generated skills table with a one-line pointer to each `SKILL.md`, and limit Structure to paths an agent can't learn by listing the directory. Runtimes that support skills already load each description, and a copied table had drifted from both the descriptions and `README.md`. Before, the skill required both sections, so every run put back what `review-agents-md`'s Leanness dimension flags for removal. Update mode now swaps an existing table for the pointer and reports it, and a table is built only when the user asks for one.
+
 ## [Unreleased] — 2026-12-10
 
 ### Added
