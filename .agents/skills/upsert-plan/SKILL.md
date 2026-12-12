@@ -16,7 +16,7 @@ description: >
 license: Apache-2.0
 metadata:
   author: geemus
-  version: "2.10"
+  version: "2.11"
 ---
 
 # Upsert Plan
@@ -30,7 +30,7 @@ Turns a work description into a structured, executable plan and writes it to a G
 Collect the following (ask only for what is missing):
 
 - **Work description** — what needs to be done (required; may be provided inline as skill args). If the description is too vague to decompose into concrete tasks without guessing, ask 1–2 targeted clarifying questions before continuing.
-- **Existing issue target** — if the inline args contain a bare integer (e.g. `35`), a `#N` reference (e.g. `#35`), or a full GitHub issue URL (e.g. `https://github.com/owner/repo/issues/35`), extract the issue number (and repo from the URL if present). This activates **update mode**; otherwise the skill runs in **create mode**. In update mode, the existing issue body is the baseline plan. If the args include changes (e.g. `#35 add a caching phase`), apply them. If they're a bare issue reference, ask what should change. If the user says "refresh it", re-run the survey and revise only what it contradicts.
+- **Existing issue target** — if the inline args contain a bare integer (e.g. `35`), a `#N` reference (e.g. `#35`), or a full GitHub issue URL (e.g. `https://github.com/owner/repo/issues/35`), extract the issue number (and repo from the URL if present). This activates **update mode**; otherwise the skill runs in **create mode**. In update mode, the existing issue body is the baseline plan. If the args include changes (e.g. `#35 add a caching phase`), apply them. If they're a bare issue reference, ask what should change. If the user says "refresh it", re-run the survey and revise only what it contradicts. Update mode edits only the named issue. If it has sub-issues (`gh api repos/{owner}/{repo}/issues/<N>/sub_issues`) and the change affects them, name the children that would change and ask before touching them, since each one is another post under the user's name.
 - **Repository** — use the repo from the issue URL if given; otherwise parse `owner/repo` from `git remote get-url origin`. If that fails, ask: "Could not infer the GitHub repository from git remote. Please provide the repository in `owner/repo` format."
 - **Sub-issues** — if the work description clearly involves multiple distinct phases or bodies of work, ask now whether the user wants each phase tracked as a separate sub-issue linked to a parent.
 
@@ -98,6 +98,14 @@ Items intentionally deferred: tasks that are nice to have but not required by th
 #### Open Questions
 Unknowns that need resolution before or during the work. Distinct from Assumptions: these are things the plan genuinely cannot answer yet. Omit this section if there are none.
 
+#### Sub-issue plans
+If sub-issue tracking was agreed in step 1, split the plan so each issue can be worked independently, and each checkbox lives in exactly one issue:
+
+- **Parent**: an overview with Objective, Background, Approach, a list of phases in place of Tasks, the overall Acceptance Criteria, and any plan-wide Assumptions, Future Work, or Open Questions. It has no task checkboxes.
+- **Each child**: a complete plan for one phase, with its own Objective, a first line `Part of #<parent>` (filled in once the parent exists), that phase's Tasks and Acceptance Criteria, and any Assumptions or Open Questions specific to it. A child should be runnable on its own with `implement-plan`.
+
+Apply steps 5–7 to the parent and every child.
+
 ### 5. Simplify the plan
 
 Before simplifying, make sure no task needed for the objective is missing. Then challenge the scope. Ask: is there a simpler way to achieve the same objective? Make changes silently before presenting.
@@ -128,7 +136,7 @@ Invoke the `refine-prose` skill (`/refine-prose`) on the full plan draft and, in
 
 ### 8. Present the plan
 
-State whether you are in **create mode** (a new issue will be created) or **update mode** (issue #N will be updated in place). Present the finished plan to the user, starting with the attribution callout that the `post-to-github` skill defines, and ask for confirmation before proceeding.
+State whether you are in **create mode** (a new issue will be created) or **update mode** (issue #N will be updated in place). Present the finished plan to the user, starting with the attribution callout that the `post-to-github` skill defines, and ask for confirmation before proceeding. With sub-issues, present the parent and every child together and ask once; the user can ask to review them separately.
 
 In update mode, also show the exact change-summary comment that will be posted on issue #N, starting with its callout. The issue body and the comment both appear under the user's GitHub account, so the user should approve their exact text, not just the plan's content. Showing them now, callout included, lets step 9 post them without asking again. If the user asks for changes, revise the plan or comment, apply `refine-prose` to the changed text, and present it again.
 
@@ -146,13 +154,18 @@ Post through the `post-to-github` skill, handing it the text approved in step 8 
 1. Update the issue title and body with the new plan.
 2. Post the change-summary comment on the issue.
 
-**Sub-issues**: If sub-issue tracking was agreed in step 1, create a child issue for each phase through `post-to-github`, so each child body also starts with the callout. Link each child to the parent by adding a line to the parent issue body: `- Sub-issue: #<number> — <phase name>`.
+**Sub-issues**: create the parent first, then each child through `post-to-github` with `Part of #<parent>` filled in. Link each child as a native GitHub sub-issue, which needs the child's internal ID rather than its number:
 
-> **Side effect**: creating sub-issues also modifies the parent issue body to add `Sub-issue: #<number>` reference lines.
+```
+gh api repos/{owner}/{repo}/issues/<child> --jq .id
+gh api --method POST repos/{owner}/{repo}/issues/<parent>/sub_issues -F sub_issue_id=<id>
+```
+
+Linking through the API leaves the approved parent body unchanged. If a link fails, report the error and which children are unlinked, and don't edit the parent body as a workaround; the children's `Part of #<parent>` lines still connect them.
 
 ### 10. Report back
 
-Share the issue URL, state the number of tasks and phases, and call out any open questions or high-risk assumptions that should be resolved early. In update mode, confirm that the change-summary comment was posted.
+Share the issue URL (and each child's URL, with sub-issues), state the number of tasks and phases, and call out any open questions or high-risk assumptions that should be resolved early. In update mode, confirm that the change-summary comment was posted.
 
 ## Examples
 
@@ -183,7 +196,7 @@ Same as above; repo is extracted from the URL.
 ```
 /upsert-plan Build new onboarding flow with separate sub-issues for each phase
 ```
-Creates a parent issue and one child issue per phase, then adds `Sub-issue: #<number>` lines to the parent body.
+Creates an overview parent issue and one self-contained child plan per phase, then links each child to the parent as a native GitHub sub-issue.
 
 **Generated issue body structure:**
 ```markdown
