@@ -6,7 +6,7 @@ This file defines the authoritative check specifications for the `audit-skills` 
 
 ## Structural Checks (Pass 1)
 
-Run these checks on every skill discovered via `Glob: .agents/skills/*/SKILL.md`.
+Run these checks on every skill found under the library path (`<library>/*/SKILL.md`).
 
 ### Required Field Checks
 
@@ -25,7 +25,13 @@ Run these checks on every skill discovered via `Glob: .agents/skills/*/SKILL.md`
 | `description` is 1024 characters or fewer | issue (blocking) | No — report and ask user to shorten |
 | `description` opens with an action verb in third person (e.g., "Produces", "Manages", "Stages") | suggestion | No |
 | `description` includes a "when to invoke" condition (`Use when`, `TRIGGER when`, or equivalent phrase) | suggestion | No |
-| When skill scope overlaps with another skill, `description` includes `TRIGGER when` and `DO NOT TRIGGER when` disambiguation lines | suggestion | No |
+
+### Optional Field Checks
+
+| Check | Severity | Auto-fix? |
+|-------|----------|-----------|
+| `license` field is present | nitpick | No — a license is a legal claim only the author can make |
+| `metadata` block with `author` and `version` is present | nitpick | No — do not guess values |
 
 ### File Reference Checks
 
@@ -37,14 +43,10 @@ Run these checks on every skill discovered via `Glob: .agents/skills/*/SKILL.md`
 
 ### Auto-Fix Rules
 
-Apply the following corrections silently without reporting them. Commit fixes together in one pass before generating the final report.
+Apply these corrections instead of reporting them as findings, and list each one in the summary. They change no meaning, so they need no decision from the author. The list is complete: report anything else as a finding.
 
 - Strip leading and trailing whitespace from frontmatter string values
-- Add missing optional fields with sensible defaults:
-  - `license: Apache-2.0` if absent
-  - `metadata: {}` block if absent (do not guess `author` or `version`)
-- Normalize list indentation in SKILL.md body to 2-space indent
-- Remove duplicate blank lines in SKILL.md body (collapse 3+ consecutive blank lines to 2)
+- Collapse 3 or more consecutive blank lines in the SKILL.md body to 2
 
 ---
 
@@ -60,8 +62,10 @@ Run these checks after all skills have been read. They require comparing skills 
 1. Extract all natural-language trigger phrases from each skill's `description` field. Phrases appear in `TRIGGER when:` lines, `Use when` clauses, and the parenthetical examples embedded in descriptions (e.g., *"also triggered by 'create a commit'"*).
 2. Normalize: lowercase, strip punctuation, collapse whitespace.
 3. Flag any two skills where one skill's normalized trigger phrase is an exact match or a substring of another skill's normalized trigger phrase.
+4. Skip pairs where either skill's `DO NOT TRIGGER when` line names the other skill for the overlapping phrase: the overlap is already resolved.
+5. Flag skills whose scope overlaps another skill's but whose `description` lacks `TRIGGER when` and `DO NOT TRIGGER when` lines separating them.
 
-**Severity:** `suggestion` for partial overlaps; `issue (blocking)` for exact matches with no disambiguation.
+**Severity:** `suggestion` for partial overlaps and missing disambiguation lines; `issue (blocking)` for exact matches with no disambiguation.
 
 ### Redundancy
 
@@ -78,20 +82,21 @@ Run these checks after all skills have been read. They require comparing skills 
 
 **Goal:** Ensure the skill library collectively covers the full software development workflow.
 
-**Coverage Map:**
+**Stages:**
 
-| Stage | Description | Example skills |
-|-------|-------------|----------------|
-| plan | Breaking down work, defining requirements, creating issues | upsert-plan |
-| implement | Writing code, creating/updating skills, making changes | upsert-skill, audit-skills |
-| commit | Staging and committing changes safely | create-commit |
-| review | Evaluating PRs, skills, or prose quality | review-pr, review-skill, refine-prose |
-| release | Publishing, deploying, tagging versions | _(none — gap)_ |
+| Stage | Description |
+|-------|-------------|
+| plan | Breaking down work, defining requirements, creating issues |
+| implement | Writing code, creating or updating skills, making changes |
+| commit | Staging and committing changes safely |
+| review | Evaluating PRs, skills, plans, or prose quality |
+| release | Publishing, deploying, tagging versions |
 
+These stages fit a library for software development. If the library serves another domain, say so in the report and skip gap findings.
 
 **Method:**
 1. For each skill, determine which stage(s) it primarily covers based on its `description`.
-2. Render the coverage map table with the actual skills found, replacing the "Example skills" column.
+2. Render the coverage map (see **Report Format**) with the skills found.
 3. Flag any stage with no covering skill as a gap.
 
 **Severity:** `suggestion` for gaps
@@ -106,8 +111,8 @@ Run these checks after all skills have been read. They require comparing skills 
    - `apply \`bar\``
    - `invoke the \`baz\` skill`
    - `run \`qux\``
-2. For each reference, check that `.agents/skills/<referenced-skill>/SKILL.md` exists. Flag missing skills as `bug`.
-3. Identify sequential skill chains (skill A's output is skill B's input) and check whether a coordinating skill exists. Flag missing glue as `suggestion`.
+2. For each reference, check that `.agents/skills/<referenced-skill>/SKILL.md` exists. Flag missing skills as `issue (blocking)`.
+3. Identify sequential skill chains (skill A's output is skill B's input, such as implement → commit or commit → review). If a chain appears in more than one skill's instructions and no skill explicitly coordinates both steps, flag the missing coordination as `suggestion`.
 
 **Severity:** `issue (blocking)` for missing referenced skills; `suggestion` for missing coordination
 
@@ -175,19 +180,7 @@ No cross-skill issues detected.
 
 ### 3. Coverage Map
 
-Always render the coverage map table, even if all stages are covered:
-
-```
-## Coverage Map
-
-| Stage     | Skills          | Status     |
-|-----------|-----------------|------------|
-| plan      | upsert-plan    | covered    |
-| implement | upsert-skill   | covered    |
-| commit    | create-commit   | covered    |
-| review    | review-pr       | covered    |
-| release   | —               | **gap**    |
-```
+Always render the coverage map under `## Coverage Map`, even if all stages are covered: a table with columns **Stage**, **Skills** (the skills covering it, or `—`), and **Status** (`covered`, or `**gap**`), one row per stage from **Workflow Coverage**.
 
 ### 4. Overall Summary
 
@@ -196,6 +189,7 @@ Always render the coverage map table, even if all stages are covered:
 
 - Skills audited: N
 - Auto-fixes applied: N (committed separately)
-- Structural findings: N (X bug, Y suggestion, Z nitpick)
-- Cross-skill findings: N (X bug, Y suggestion, Z nitpick)
+  - <skill-name>: <fix>
+- Structural findings: N (X blocking, Y suggestion, Z nitpick)
+- Cross-skill findings: N (X blocking, Y suggestion, Z nitpick)
 ```
