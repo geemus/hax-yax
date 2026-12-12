@@ -108,7 +108,7 @@ After presenting the refined findings and summary:
 
 - **Change requests** (`issue`, `suggestion`, `nitpick`, `todo`, `chore`): for an in-context draft, apply each fix to the draft. For a GitHub issue, don't edit it: the issue body appears under the user's name, so they must approve its exact text. Offer to apply the findings with `upsert-plan` in update mode, which gets that approval, adds the attribution callout, and posts a change summary.
 - **Informational** (`note`, `thought`): surface to the user; no action required.
-- **Questions** (`question`): ask the user for clarification before proceeding. When another skill invoked this one (e.g. `upsert-plan` step 7), don't stop to ask: add each question to the plan's Open Questions section and continue, since the caller presents the plan for approval later.
+- **Questions** (`question`): ask the user for clarification before proceeding. When another skill invoked this one (e.g. `upsert-plan` step 6), don't stop to ask: add each question to the plan's Open Questions section and continue, since the caller presents the plan for approval later.
 
 ## Examples
 
