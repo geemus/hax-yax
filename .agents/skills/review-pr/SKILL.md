@@ -129,14 +129,14 @@ After presenting findings and the summary:
   - **The user's own change**: a PR whose author matches `gh api user --jq .login`, or a local branch or diff with no PR. Check ownership by PR author when the branch has a PR, so a branch made with `gh pr checkout` still counts as someone else's. If the PR's head branch isn't checked out, ask before switching, since the working tree may have uncommitted changes. Fix each finding, then invoke the `create-commit` skill to commit all fixes together. Don't push; tell the user the fixes are committed locally, so they decide when the PR changes.
   - **Someone else's PR:** change nothing until the user chooses. If they can't push, or access is unknown, offer to post the findings as comments, following step 8. If they can push, follow "Fix or comment" below.
 - **Informational** (`note`, `thought`): surface to the user; no action required.
-- **Questions** (`question`): ask the user before acting on the finding. If a calling skill says to run without stopping, list questions in the output instead of asking, and treat a blocking question as unresolved, so an unattended run neither stalls nor drops the question.
+- **Questions** (`question`): ask the user before acting on the finding. On someone else's PR, a question for the author is a comment to offer, not one for the user to answer. If a calling skill says to run without stopping, list questions in the output instead of asking, and treat a blocking question as unresolved, so an unattended run neither stalls nor drops the question.
 
 #### Fix or comment on someone else's PR
 
-Commenting is the default. When the user can push, a small fix is often faster to make than to describe: everything merges together, with no wait, re-review, or follow-up PR. Sort the actionable findings:
+Commenting is the default. When the user can push, a small fix is often faster to make than to describe: everything merges together, with no wait, re-review, or follow-up PR. Sort the actionable findings and questions:
 
 - **Fix**: small, with one obvious answer the author is unlikely to dispute, such as a typo, a missing guard, a stale doc line, or a changelog entry.
-- **Comment**: involves design, taste, scope, or behavior the author may have chosen on purpose, or needs a large change. The author should make those decisions. When unsure, comment.
+- **Comment**: involves design, taste, scope, or behavior the author may have chosen on purpose, or needs a large change. The author should make those decisions. Questions for the author belong here too. When unsure, comment.
 
 Present the split by finding letter with the exact change for each proposed fix, recommend an option, and ask which the user wants: push the fixes and comment on the rest, comment on everything, or a different split. If every finding belongs under Comment, say so and offer comments only.
 
@@ -144,7 +144,7 @@ If a calling skill says to run without stopping, list the split in the output an
 
 When the user chooses to push fixes:
 
-1. Check out the PR in a separate worktree (`gh pr checkout <PR> --worktree <temporary-path>`), so the user's working tree stays untouched. If `gh` lacks that flag, ask before switching branches.
+1. Check out the PR in a separate worktree (`gh pr checkout <PR> --worktree <temporary-path>`), so the user's working tree stays untouched, and run the steps below inside it. This needs a local clone of the base repo; if the current directory isn't one, clone it to a temporary path first. If `gh` lacks that flag, ask before switching branches.
 2. Make only the chosen fixes, run the project's relevant tests, and commit via `create-commit`.
 3. If the diff differs from what the user approved, or a test fails because of it, show them and ask again before pushing. The commits land on another person's branch under the user's name.
 4. Push to the PR's head repository and branch by name (`git push <head-repo-url> HEAD:<headRefName>`), since the local branch name may differ. Never force-push: if the push is rejected, fetch and reapply the fixes on the new head, or report the failure and offer comments.
