@@ -3,8 +3,9 @@ name: review-pr
 description: >
   Reviews a pull request, branch, or local diff across logic, security,
   performance, test coverage, documentation, and agent guidance. On the user's
-  own branch, fixes findings and commits them; on someone else's PR, offers to
-  post findings as comments. Use when the user asks to review a PR or diff —
+  own branch, fixes findings and commits them; on someone else's PR, reports
+  whether the user can push to it and offers to push small fixes or post
+  findings as comments. Use when the user asks to review a PR or diff —
   also triggered by "look at this PR", "check PR #N", "review my changes",
   "review my branch", or "give feedback on this diff".
   TRIGGER when: user asks to review a pull request, branch, or code diff.
@@ -13,12 +14,12 @@ description: >
 license: Apache-2.0
 metadata:
   author: geemus
-  version: "1.15"
+  version: "1.16"
 ---
 
 # Review PR
 
-Conducts a structured, multi-dimensional review of a pull request, branch, or local diff and formats every comment using the `format-review-comments` skill. Side effects: on the user's own branch it edits files and commits the fixes locally (step 7); it posts to GitHub only when the user asks (step 8).
+Conducts a structured, multi-dimensional review of a pull request, branch, or local diff and formats every comment using the `format-review-comments` skill. Side effects: on the user's own branch it edits files and commits the fixes locally (step 7); it pushes to someone else's PR only when the user chooses that (step 7), and posts to GitHub only when the user asks (step 8).
 
 ## Instructions
 
@@ -33,6 +34,20 @@ Accept the PR as:
 If no PR is specified, ask the user: "Which PR would you like me to review? Provide a URL, PR number, or branch name."
 
 Fetch the diff, and the PR description if there is one, before proceeding.
+
+For someone else's PR (ownership is defined in step 7), also find out whether the user can push to its branch, so they can choose between fixing and commenting without having to ask:
+
+```bash
+gh pr view <PR> --json state,isCrossRepository,maintainerCanModify,headRefName,headRepository,headRepositoryOwner
+gh repo view <base-owner>/<base-repo> --json viewerPermission --jq .viewerPermission
+```
+
+The user can push when the PR is open, `viewerPermission` is `WRITE`, `MAINTAIN`, or `ADMIN`, and either:
+
+- the PR comes from a branch in the same repo (`isCrossRepository` is `false`). Ignore `maintainerCanModify` here: it is `false` for these PRs because the setting only applies to forks.
+- the PR comes from a fork and `maintainerCanModify` is `true`. The flag alone isn't enough, since it grants access only to people who can already write to the base repo.
+
+If either command fails, report access as unknown rather than guessing.
 
 ### 2. Read the PR description
 
@@ -96,6 +111,7 @@ After the per-comment feedback, write a brief summary (3–7 sentences) covering
 - The most important finding (name any blocking issues)
 - Any patterns visible across the diff
 - Any skipped dimensions and why
+- On someone else's PR, whether the user can push to it, and the reason if not (e.g. "you can push to this PR: maintainer edits are allowed")
 
 Format the summary as a `note` conventional comment.
 
@@ -111,15 +127,34 @@ After presenting findings and the summary:
 
 - **Actionable findings** (any `issue`, `todo`, `suggestion`, `nitpick`, `chore`, and the narrower `typo`, `polish`, `quibble`): the next step depends on who owns the change.
   - **The user's own change**: a PR whose author matches `gh api user --jq .login`, or a local branch or diff with no PR. Check ownership by PR author when the branch has a PR, so a branch made with `gh pr checkout` still counts as someone else's. If the PR's head branch isn't checked out, ask before switching, since the working tree may have uncommitted changes. Fix each finding, then invoke the `create-commit` skill to commit all fixes together. Don't push; tell the user the fixes are committed locally, so they decide when the PR changes.
-  - **Someone else's PR:** do not change or commit to their branch. Offer to post the findings as comments, following step 8.
+  - **Someone else's PR:** change nothing until the user chooses. If they can't push, or access is unknown, offer to post the findings as comments, following step 8. If they can push, follow "Fix or comment" below.
 - **Informational** (`note`, `thought`): surface to the user; no action required.
 - **Questions** (`question`): ask the user before acting on the finding. If a calling skill says to run without stopping, list questions in the output instead of asking, and treat a blocking question as unresolved, so an unattended run neither stalls nor drops the question.
+
+#### Fix or comment on someone else's PR
+
+Commenting is the default. When the user can push, a small fix is often faster to make than to describe: everything merges together, with no wait, re-review, or follow-up PR. Sort the actionable findings:
+
+- **Fix**: small, with one obvious answer the author is unlikely to dispute, such as a typo, a missing guard, a stale doc line, or a changelog entry.
+- **Comment**: involves design, taste, scope, or behavior the author may have chosen on purpose, or needs a large change. The author should make those decisions. When unsure, comment.
+
+Present the split by finding letter with the exact change for each proposed fix, recommend an option, and ask which the user wants: push the fixes and comment on the rest, comment on everything, or a different split. If every finding belongs under Comment, say so and offer comments only.
+
+If a calling skill says to run without stopping, list the split in the output and push nothing.
+
+When the user chooses to push fixes:
+
+1. Check out the PR in a separate worktree (`gh pr checkout <PR> --worktree <temporary-path>`), so the user's working tree stays untouched. If `gh` lacks that flag, ask before switching branches.
+2. Make only the chosen fixes, run the project's relevant tests, and commit via `create-commit`.
+3. If the diff differs from what the user approved, or a test fails because of it, show them and ask again before pushing. The commits land on another person's branch under the user's name.
+4. Push to the PR's head repository and branch by name (`git push <head-repo-url> HEAD:<headRefName>`), since the local branch name may differ. Never force-push: if the push is rejected, fetch and reapply the fixes on the new head, or report the failure and offer comments.
+5. Remove the worktree once the push succeeds. Then follow step 8 for the remaining findings, and offer a brief general comment saying what was pushed and why, so the author isn't surprised by it.
 
 ### 8. Post comments (only when asked)
 
 Post nothing unless the user asks. When they do, choose what to post, then hand it to the `post-to-github` skill, which owns drafting for approval, the attribution callout, and posting:
 
-1. **Choose the findings.** Post the findings the user asked for, or all of them if they didn't say. Leave out fixes you already made on the user's own branch, since those need no comment.
+1. **Choose the findings.** Post the findings the user asked for, or all of them if they didn't say. Leave out findings you already fixed; on someone else's PR, the general comment's mention of what was pushed covers them.
 2. **Split them by location.** Make each finding about specific lines in the diff its own inline comment on that file and line range. Combine findings about the whole PR, or about code outside the diff, with the summary into one general PR comment.
 3. **Post via `post-to-github`.** Pass each comment with its target. Text carried over unchanged from step 6 is already refined; `post-to-github` refines any wording changed while splitting.
 
@@ -178,4 +213,18 @@ c. nitpick: renamed `tmp` to `pending`
 
 Committed via create-commit: a1b2c3d fix: guard empty input and back off retries
 Not pushed; push when you're ready to update the PR.
+```
+
+**Sample output (step 7 on someone else's PR the user can push to):**
+```
+You can push to this PR: it's from a fork with maintainer edits allowed.
+
+Fix (small, one obvious answer):
+a. issue (blocking): add a length guard before `items[0]` in `processItems`
+c. typo: "recieve" → "receive" in README.md
+
+Comment (author's call):
+b. question: should retries be configurable, or is a fixed limit enough?
+
+I recommend pushing a and c, then commenting with b, so the author has only one decision left. Do that, comment on all three, or split them differently?
 ```

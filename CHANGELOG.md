@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/); versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased] — 2026-12-25
+
+### Changed
+
+- `review-pr` v1.16: on someone else's PR, report whether the user can push to it, and when they can, offer to push small fixes with one obvious answer while commenting on anything that needs the author's judgment. Commenting stays the default, and nothing is pushed until the user chooses. Before, the skill always offered comments, so the user had to ask whether edits were possible, and trivial fixes waited on a re-review or a follow-up PR. Access combines `viewerPermission` on the base repo with `maintainerCanModify`, since that flag is `false` on same-repo PRs and can be `true` on forks when the user only has read access.
+
 ## [Unreleased] — 2026-12-12
 
 ### Changed
