@@ -10,15 +10,15 @@ This repository stores reusable, composable skills for Claude Code and other AI 
 
 ## Plugin Installation
 
-Skills are available under the `hax-yax` namespace (e.g., `/hax-yax:upsert-plan`) when installed via the Claude Code plugin, or directly (e.g., `/upsert-plan`) when running within this repository.
-
-## Available Skills
-
-Each `SKILL.md` says when to use its skill. `README.md` keeps the human-facing list.
+When working here, use the unprefixed form (`/upsert-plan`), which runs this checkout's copy. `/hax-yax:upsert-plan` runs the installed plugin's copy, which doesn't include your edits.
 
 ## Changing Skills
 
-Use `upsert-skill` (`/upsert-skill`) for every skill change, including small edits, since it bumps `metadata.version` and adds the `CHANGELOG.md` entry that each change needs. For the format rules, naming constraints, and a worked example, read `.agents/skills/upsert-skill/references/skill-format.md`.
+Use `upsert-skill` (`/upsert-skill`) for every skill change, including small edits, since it handles the version bump, `CHANGELOG.md`, and `README.md` updates that are easy to miss.
+
+For the format rules, naming constraints, and a worked example, read `.agents/skills/upsert-skill/references/skill-format.md`. Read the Conventions section of `skill-format.md` before any skill change. It covers topics such as scripts, environment variables, and confirmation steps for destructive operations (not a complete list).
+
+Skills run in other repositories, so each must work without this file. Put guidance a skill needs in its own directory.
 
 ## Validation
 
@@ -28,7 +28,7 @@ This repo has no build, test, or lint commands. To check a skill change, run `/r
 
 - Default branch: `main`
 - Feature branches: `<author>/<short-description>` or `claude/<task-slug>`
-- **PR workflow**: When a PR is the goal, always create a feature branch first — never commit directly to `main` and open a PR from there. Branch, commit, push the branch, then `gh pr create`.
+- Always work on a feature branch and open a PR, even for small changes, since every push to `main` ships to plugin users. Create the branch before running a skill that commits, such as `upsert-skill` or `audit-skills`.
 - Commit messages: [Conventional Commits](https://www.conventionalcommits.org) format — `<type>[optional scope]: <description>` — where description is lowercase imperative mood with no trailing period
   - Valid types: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`
   - Scope (optional): the skill name, `skills` for changes across several skills, or `plugin` for the manifest
@@ -42,28 +42,13 @@ This repo has no build, test, or lint commands. To check a skill change, run `/r
 
 ## Worktree Awareness
 
-When running inside a git worktree (secondary working tree), scope all file operations to the current worktree root.
-
-- **Resolve the root** with `git rev-parse --show-toplevel`; never navigate above it
-- **"Repo root"** in any skill instruction means the current worktree root, not the main working tree
-- **Detect secondary worktrees** by comparing `git rev-parse --show-toplevel` with the first path in `git worktree list`; if they differ, you are in a secondary worktree and must stay within it
-- **Changes committed** in a secondary worktree are isolated to that worktree's branch — do not stage or commit files from outside it
-
-## Code Style & Conventions
-
-- Markdown: ATX headings (`#`), fenced code blocks with language tags
-- Frontmatter: YAML, delimited by `---`
-- One skill per directory; do not bundle unrelated tasks
-- Scripts should be self-contained or clearly document their dependencies
+In a git worktree, "repo root" means `git rev-parse --show-toplevel`, not the main checkout. Don't edit, stage, or commit files in the main checkout or another session's worktree, since other work may be in progress there. Reading files elsewhere and using a temporary worktree that a skill creates are fine.
 
 ## Security
 
 - Never commit secrets, tokens, or credentials
-- Skills that touch external services must document required environment variables in their `SKILL.md`
-- Do not add skills that perform destructive operations without explicit confirmation steps
+- Use `post-to-github` for issue and PR comments, and get approval before posting. The checked-in settings pre-approve `gh`, so no permission prompt will stop a mistake.
 
 ## Environment
 
-The following CLI tools are required for full functionality:
-
-- `gh`: GitHub CLI, used by `upsert-plan`, `implement-plan`, `review-pr`, and `post-to-github` for issues, PRs, comments, and `gh api` calls
+Skills that work with issues and PRs need the `gh` CLI, installed and authenticated.
