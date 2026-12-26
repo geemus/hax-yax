@@ -17,7 +17,7 @@ description: >
 license: Apache-2.0
 metadata:
   author: geemus
-  version: "1.1"
+  version: "1.2"
 ---
 
 # Review Prompt
@@ -35,11 +35,13 @@ Accept one prompt as:
 - Text pasted into the conversation
 - A string embedded in code: find where the prompt is built, and review the text the model receives, including any parts joined or interpolated at runtime
 
-If no prompt is given, ask: "Which prompt should I review? Give a file path or paste the text." If a path doesn't exist, say so and stop. If a file holds several prompts and the user didn't say which, list them and ask. When nobody can answer, review each one separately, or report that there was no prompt and stop.
+If no prompt is given, ask: "Which prompt should I review? Give a file path or paste the text." If a path doesn't exist, say so and stop. If a file or directory holds several prompts and the user didn't say which, list them and ask. When nobody can answer, review each prompt separately. If no prompt was given and nobody can answer, report that and stop.
+
+If the user directly names a file that a more specific skill reviews, such as a `SKILL.md` (`review-skill`) or an `AGENTS.md` or `CLAUDE.md` (`review-agents-md`), use that skill instead and say so, since it runs checks this one lacks. When another skill invoked this one, review the file as asked.
 
 ### 2. Read everything supplied
 
-Read the whole prompt and every supporting file and tool definition supplied with it before reviewing. For a prompt in code, also read how its variables are filled, which tools are passed alongside it, and how the response is used, since many prompt problems are mismatches with that code. A finding that overlooks a supporting file is often wrong.
+Read the whole prompt and every supporting file and tool definition supplied with it before reviewing. For a prompt in code, also read how its variables are filled, which tools are passed alongside it, and how the response is used, since many prompt problems are mismatches with that code. For a subagent definition, tool description, or anything else a model selects by its description, also read the descriptions of the alternatives it's chosen from, since overlap only shows up in comparison. If you can't find them, record that check as skipped. A finding that overlooks a supporting file is often wrong.
 
 Work out the prompt's type, purpose, model, and runtime from what you read. Ask the user only when a finding depends on the answer, since most don't. When running unattended or for another skill, state the assumption in the finding instead of asking.
 
@@ -76,8 +78,7 @@ Prompting advice differs by model and changes over time. When a finding depends 
 
 A prompt that explains its rules carries over to situations its author didn't anticipate; one that only lists rules misfires there.
 
-- Does each rule that a capable newcomer would question come with its reason? Self-evident rules ("read the file before editing it") don't need one. Pick two or three rules and ask: could the model tell when this rule *shouldn't* apply?
-- Do absolute rules ("never", "don't ask", "silently") say why, so the model knows what to do when the user asks for an exception?
+- Does each rule that a capable newcomer would question come with its reason, especially absolute ones ("never", "don't ask", "silently")? Self-evident rules ("read the file before editing it") don't need one. Pick two or three rules and ask: could the model tell when this rule *shouldn't* apply, or what to do when the user asks for an exception?
 - Is emphasis ("CRITICAL", "immediately", capital letters) standing in for a reason? One explanation usually does more, and heavy emphasis can make a model over-apply the rule.
 - Are the assumptions a rule depends on stated? For example, a step that auto-commits fixes assumes the user owns the branch.
 - Are reasons accurate and specific, rather than generic ("for best results", "to ensure quality")?
@@ -152,6 +153,7 @@ For each finding, record:
 - **Problem**: what is wrong or missing
 - **Consequence**: what the model would do wrong, and when
 - **Fix**: replacement text, or the text to cut, when the right fix is clear. When it depends on a choice only the author can make, give the options and the one you recommend.
+- **Certainty** (only when it isn't established by the text): the assumption, confidence level, or unverified claim behind the finding. Reading a prompt can't show how a model will actually respond, so when a prediction is worth checking, include an input to test it with.
 
 When one problem shows up under several dimensions, record it once, where the fix belongs.
 
@@ -159,15 +161,13 @@ If the prompt contains a secret or private data, never repeat the value in any p
 
 ### 5. Deliver the review
 
-**When another skill invoked this one**, hand back only the findings from step 4 and the skipped checks with their reasons, then continue with that skill's next step. Don't label, summarize, or refine them: the caller adds its own findings and formats everything once, so the user sees one review instead of two.
+**When another skill invoked this one**, hand back only the findings from step 4 and the skipped checks with their reasons, then continue with that skill's next step. Don't label, summarize, or refine them: the caller adds its own findings and formats everything once, so the user sees one review instead of two. If there are no findings, say "No findings" and still list the skipped checks.
 
 **Otherwise**, present the review to the user:
 
 1. Format the findings with the `format-review-comments` skill. Add `(blocking)` when the problem would make the prompt fail its purpose or cause harm in realistic use, for example by producing output its consumer can't parse or taking an unapproved destructive action. Label a cut `suggestion`, or `issue` when duplicated text has drifted and the copies disagree.
 2. Add a summary of 3–7 sentences as a `note`: whether the prompt is effective as is, needs minor improvements, or needs significant rework; the most important finding; any pattern across findings; and what was skipped and why.
 3. Apply the `refine-prose` skill to the comments and summary, but not to suggested replacement text. Then present them.
-
-Reading a prompt can't show how a model will actually respond. When a finding is a prediction worth checking, suggest an input to test it with.
 
 ## Examples
 
