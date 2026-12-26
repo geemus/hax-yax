@@ -10,6 +10,7 @@ All notable changes to this project are documented here. Format follows [Keep a 
 
 ### Changed
 
+- `review-prompt` v1.1: apply `review-skill` to it. Read the descriptions a prompt competes with before judging whether a model could pick it, since overlap only shows up in comparison. Hand a directly named `SKILL.md`, `AGENTS.md`, or `CLAUDE.md` to its dedicated review skill; before, an explicit command ran only the general checks without saying so. Record assumptions, confidence, and test inputs in a Certainty field, so a calling skill receives them instead of presenting a prediction as fact. Say "No findings" to a calling skill, so a clean result doesn't look like an incomplete run. Accept a directory of prompts, and separate the two unattended fallbacks. Merge two overlapping rationale questions.
 - `review-skill` v1.7: invoke `review-prompt` for the general checks instead of defining them, so the criteria live in one place. It keeps trigger discoverability, composability, and naming, adds a packaging check (works outside its home repository, says when to read each supporting file), reads neighboring descriptions before judging overlap, and merges both sets of findings into one list and one summary. If `review-prompt` isn't available, it says so rather than presenting a partial review as a full one.
 - `review-agents-md` v1.7: send subagent definitions, system prompts, and other prompts to `review-prompt`, since "agent instruction file" could also match them.
 
