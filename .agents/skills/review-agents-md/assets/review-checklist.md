@@ -27,7 +27,7 @@ Does the file cover every topic an agent needs to operate correctly?
 
 ## Dimension 2: Accuracy (cross-referencing)
 
-Does every reference in the file point to something that actually exists? This dimension checks one direction: from the file to the repo. Freshness checks the other.
+Does every reference in the file point to something that actually exists, and is what the file says about the repo true? This dimension checks one direction: from the file to the repo. Freshness checks the other.
 
 ### File and directory paths
 - [ ] Extract all paths mentioned (absolute and relative)
@@ -43,6 +43,11 @@ Does every reference in the file point to something that actually exists? This d
 
 ### Skill and internal cross-references
 - [ ] For any skill or file referenced by name or path, including every row of a skills table, confirm it exists
+
+### Statements, examples, and commands
+- [ ] Compare each claim about the repo, such as how it is versioned or what a tool is used for, with the files that show it
+- [ ] Check that examples follow the conventions they illustrate
+- [ ] Read what each documented command does, and confirm it gives the stated result; don't run commands that change anything, since the review is read-only
 
 **Severity guidance:**
 - Path, skill, or file reference clearly does not exist and is not external → `issue`

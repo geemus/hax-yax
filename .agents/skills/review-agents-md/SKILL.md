@@ -52,7 +52,7 @@ If the file is a draft stored outside the repository, as when `upsert-agents-md`
 
 ### 3. Run the general checks with review-prompt
 
-Invoke the `review-prompt` skill on the target file, with any files it imports as supporting files. Tell it that `review-agents-md` is calling, so it hands back unformatted findings and skipped checks instead of presenting its own review. Keep both for step 5, and continue with step 4 without stopping: the review isn't finished until the repository checks are done.
+Invoke the `review-prompt` skill on the target file, with any files it imports as supporting files. Ask it to review the imported files as part of the prompt, since the agent receives their rules too. Tell it that `review-agents-md` is calling, so it hands back unformatted findings and skipped checks instead of presenting its own review. Keep both for step 5, and continue with step 4 without stopping: the review isn't finished until the repository checks are done.
 
 If `review-prompt` isn't available, continue with step 4, and say in the summary that the general checks didn't run. A partial review presented as a full one would hide what wasn't checked.
 
@@ -62,7 +62,7 @@ Read `assets/review-checklist.md`, then work through its five dimensions in orde
 
 ### 5. Merge and format the findings
 
-Combine the findings from steps 3 and 4 into one list. When two describe the same problem, keep the one whose fix is more specific and add anything only the other says, so the user resolves each problem once.
+Combine the findings from steps 3 and 4 into one list. When two describe the same problem, keep the one whose fix is more specific and add anything only the other says, so the user resolves each problem once. If their severities differ, use the more severe one.
 
 Compare what the combined list adds with what it removes. Completeness mostly finds sections to add; if the review suggests new text, check that it also looked for text to cut, so files don't grow with every pass.
 
@@ -72,6 +72,8 @@ Format the list with the `format-review-comments` skill. The severity guidance h
 - **A problem that could cause unsafe or conflicting behavior**, such as contradictory rules or a secret in the file → `issue (blocking)`
 - **Vague or unexplained guidance that reduces consistency** → `suggestion`
 - **Style or phrasing that could be clearer** → `nitpick`
+
+When a finding fits more than one of these, use the most severe. For example, two copies of a rule that contradict each other are text to cut, but they block because an agent could follow either one.
 
 ### 6. Suggest inline fixes for unambiguous findings
 
