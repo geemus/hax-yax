@@ -4,9 +4,9 @@ description: >
   Evaluates whether a single skill is effective: runs review-prompt for the
   checks that apply to any prompt, such as clarity, rationale, examples,
   scope, and leanness, then adds skill-only checks for trigger
-  discoverability, composability, naming, and packaging. Reports one combined list of
-  findings and suggests inline fixes where the fix is unambiguous. Also
-  triggered by "is this skill any good" or "why doesn't my skill trigger".
+  discoverability, composability, naming, and packaging. Reports one combined
+  list of findings and suggests inline fixes where the fix is unambiguous.
+  Also triggered by "is this skill any good" or "why doesn't my skill trigger".
   TRIGGER when: user asks to review, audit, critique, or evaluate a skill, or
   to check whether a skill is well-written.
   DO NOT TRIGGER when: user asks to create, update, rename, or delete a skill
@@ -51,6 +51,8 @@ If `review-prompt` isn't available, tell the user that the general checks can't 
 The questions are starting points, not a complete checklist: also flag anything else that would make this work poorly as a skill. These checks apply to every skill, so don't skip any.
 
 First read the `description` of each neighboring skill (`<library>/*/SKILL.md`, where `<library>` is the directory that contains the target). Overlap and missing composition only show up in comparison.
+
+Record each finding the way `review-prompt` does, with its location, problem, consequence, and fix, so step 5 can merge the two sets. When the right fix is clear, write the replacement text. When it depends on a choice only the author can make, give the options and the one you recommend.
 
 #### Trigger discoverability
 

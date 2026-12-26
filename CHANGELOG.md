@@ -6,7 +6,7 @@ All notable changes to this project are documented here. Format follows [Keep a 
 
 ### Added
 
-- `review-prompt` v1.0: review any prompt under development, such as a system prompt, subagent definition, tool description, or prompt template, given as a file, pasted text, or a string in code. It takes over the general dimensions from `review-skill` (clarity, rationale, examples, scope, and leanness) and adds four: context and inputs, tools and authority, output contract, and stopping and failure. It treats the reviewed prompt as material rather than instructions, reports a gap only when it can name a realistic failure, and never edits the prompt. For a calling skill, it hands back unformatted findings and skipped checks, so the user sees one review instead of two. Before, nothing in the library reviewed a prompt that wasn't a skill, a plan, or an agent instruction file.
+- `review-prompt` v1.0: review any prompt under development, such as a system prompt, subagent definition, tool description, or prompt template, given as a file, pasted text, or a string in code. It takes over the general dimensions from `review-skill` (clarity, rationale, examples, scope, and leanness) and adds four: context and inputs, tools and authority, output contract, and stopping and failure. It treats the reviewed prompt as material rather than instructions, reports a gap only when it can name a realistic failure, never repeats a secret or private value it finds, and never edits the prompt. For a calling skill, it hands back unformatted findings and skipped checks, so the user sees one review instead of two. Before, nothing in the library reviewed a prompt that wasn't a skill, a plan, or an agent instruction file.
 
 ### Changed
 

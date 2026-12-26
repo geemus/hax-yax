@@ -150,7 +150,7 @@ For each finding, record:
 
 When one problem shows up under several dimensions, record it once, where the fix belongs.
 
-If the prompt contains a secret, point to its line instead of quoting its value: reviews get pasted into issues and pull requests, which would spread the secret further.
+If the prompt contains a secret or private data, never repeat the value in any part of a finding, including quotes and replacement text. Give its line or section and say what kind of value it is. Reviews get pasted into issues and pull requests, which would spread the value further.
 
 ### 5. Deliver the review
 
