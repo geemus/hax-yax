@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/); versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased] — 2026-12-26
+
+### Added
+
+- `review-prompt` v1.0: review any prompt under development, such as a system prompt, subagent definition, tool description, or prompt template, given as a file, pasted text, or a string in code. It takes over the general dimensions from `review-skill` (clarity, rationale, examples, scope, and leanness) and adds four: context and inputs, tools and authority, output contract, and stopping and failure. It treats the reviewed prompt as material rather than instructions, reports a gap only when it can name a realistic failure, and never edits the prompt. For a calling skill, it hands back unformatted findings and skipped checks, so the user sees one review instead of two. Before, nothing in the library reviewed a prompt that wasn't a skill, a plan, or an agent instruction file.
+
+### Changed
+
+- `review-skill` v1.7: invoke `review-prompt` for the general checks instead of defining them, so the criteria live in one place. It keeps trigger discoverability, composability, and naming, adds a packaging check (works outside its home repository, says when to read each supporting file), reads neighboring descriptions before judging overlap, and merges both sets of findings into one list and one summary. If `review-prompt` isn't available, it says so rather than presenting a partial review as a full one.
+- `review-agents-md` v1.7: send subagent definitions, system prompts, and other prompts to `review-prompt`, since "agent instruction file" could also match them.
+
 ## [Unreleased] — 2026-12-25
 
 ### Changed
