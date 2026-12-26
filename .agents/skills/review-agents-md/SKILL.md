@@ -66,7 +66,7 @@ Combine the findings from steps 3 and 4 into one list. When two describe the sam
 
 Compare what the combined list adds with what it removes. Completeness mostly finds sections to add; if the review suggests new text, check that it also looked for text to cut, so files don't grow with every pass.
 
-Format the list with the `format-review-comments` skill. The severity guidance here and in the checklist decides whether a finding blocks, because `upsert-agents-md` fixes blocking findings without asking. For step 4 findings, use the guidance under each checklist dimension. For `review-prompt` findings:
+Format the list with the `format-review-comments` skill. The severity guidance here and in the checklist decides whether a finding blocks, because `upsert-agents-md` fixes blocking findings in a draft before the user sees it. For step 4 findings, use the guidance under each checklist dimension. For `review-prompt` findings:
 
 - **Text to cut** → the checklist's Leanness guidance
 - **A problem that could cause unsafe or conflicting behavior**, such as contradictory rules or a secret in the file → `issue (blocking)`
