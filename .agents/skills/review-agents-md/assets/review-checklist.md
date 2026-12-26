@@ -1,6 +1,6 @@
 # Review AGENTS.md — Per-Dimension Checklist
 
-Reference this checklist during Step 3 of the `review-agents-md` skill. Work through each dimension in order. Mark each item as a finding only when it is missing, incorrect, or unclear.
+Reference this checklist during step 4 of the `review-agents-md` skill. Work through each dimension in order. The general checks, such as clear wording, conflicting rules, and repeated text, belong to `review-prompt`, which step 3 runs. Mark each item as a finding only when it is missing, incorrect, or unclear.
 
 The items under each dimension are starting points, not a complete checklist: also flag anything else that would make the file less effective for an agent.
 
@@ -32,49 +32,28 @@ Does every reference in the file point to something that actually exists? This d
 ### File and directory paths
 - [ ] Extract all paths mentioned (absolute and relative)
 - [ ] For each path, list files (e.g., with `Glob` or `ls`) to confirm it exists
-- [ ] Flag clearly wrong paths as `issue`; flag ambiguous paths (generated, external) as `question`
 
 ### Branch names
 - [ ] Verify the stated default branch matches `git symbolic-ref --short refs/remotes/origin/HEAD` (or `gh repo view --json defaultBranchRef`)
 - [ ] For branch naming patterns (`<author>/<desc>`), check that recent branches (`git branch -a`) follow them; do not look for the pattern as a literal branch name, since it describes names rather than naming a branch
-- [ ] Flag mismatches as `suggestion`
 
 ### Tool and CLI names
 - [ ] Extract every tool, command, or script name referenced
 - [ ] Run `which <tool>` or check PATH availability
-- [ ] Surface failures as `question` (tool may exist in user's environment but not agent's)
 
 ### Skill and internal cross-references
 - [ ] For any skill or file referenced by name or path, including every row of a skills table, confirm it exists
-- [ ] Flag stale references as `issue`
 
 **Severity guidance:**
-- Path clearly does not exist and is not external → `issue`
+- Path, skill, or file reference clearly does not exist and is not external → `issue`
+- Statement, example, or command contradicts the repo or gives a wrong result → `issue`
 - Path may be external, generated, or environment-specific → `question`
 - Branch name mismatch → `suggestion`
-- Tool not found locally → `question`
+- Tool not found locally → `question`, since it may exist in the user's environment but not the agent's
 
 ---
 
-## Dimension 3: Agent-friendliness
-
-Can an agent follow the instructions without human interpretation?
-
-- [ ] **Explicit rules** — conventions are specific, not vague ("use 2-space indentation", not "follow good style")
-- [ ] **Conditional branches** — if/else paths are spelled out, not implied
-- [ ] **Explicit prohibitions** — "do not" statements name the action and why, not just imply restriction
-- [ ] **Examples for non-obvious conventions** — complex rules have at least one example
-- [ ] **Imperative mood** — instructions direct the agent ("run X", "use Y") rather than describe ("X is preferred")
-- [ ] **No ambiguous sections** — no passage where two agents would make different decisions
-
-**Severity guidance:**
-- Ambiguity that could cause unsafe or conflicting behavior → `issue (blocking)`
-- Vague guidance that reduces consistency → `suggestion`
-- Style or phrasing that could be clearer → `nitpick`
-
----
-
-## Dimension 4: Freshness
+## Dimension 3: Freshness
 
 Is everything in the repo that an agent needs mentioned in the file? This is the reverse of Accuracy: Accuracy flags references to things that don't exist, so don't report those again here.
 
@@ -88,7 +67,7 @@ Is everything in the repo that an agent needs mentioned in the file? This is the
 
 ---
 
-## Dimension 5: Scope coherence
+## Dimension 4: Scope coherence
 
 Is the file focused on agent guidance?
 
@@ -104,7 +83,7 @@ Is the file focused on agent guidance?
 
 ---
 
-## Dimension 6: Leanness
+## Dimension 5: Leanness
 
 Could the file lose text without changing how an agent behaves? Every line is one more thing an agent reads and a maintainer keeps consistent, and a rule stated in two places tends to drift until the copies disagree.
 
@@ -112,9 +91,7 @@ Could the file lose text without changing how an agent behaves? Every line is on
 
 ### Detect text the agent already has
 
-- [ ] **Said twice** — a rule or fact repeated within the file; keep it where the agent acts on it
 - [ ] **Delivered another way** — content the agent already receives, such as skill descriptions it loads with each skill or a directory tree it can list itself (copies of `README.md` belong to Scope coherence)
-- [ ] **Already known** — explanations of a public spec (e.g., Conventional Commits) or a standard tool's default behavior; keep only what is specific to this repo or differs from the default
 
 ### Detect duplication with source documentation
 
@@ -134,6 +111,8 @@ See the doc comment for `Foo` at `src/foo.ts`.
 ```
 
 ### Severity guidance
+
+This also covers the text to cut that `review-prompt` finds, such as a rule stated twice in the file or an explanation of a public spec. Those are a `suggestion` unless the copies disagree.
 
 - **`suggestion`** — *pointer preferred*: section could be a one-line pointer to source documentation, but the full prose is defensible (e.g. provides agent-specific framing, summarizes for quick reference)
 - **`issue`** — *verbatim duplicate*: section repeats source documentation verbatim or near-verbatim, creating two places to maintain the same information

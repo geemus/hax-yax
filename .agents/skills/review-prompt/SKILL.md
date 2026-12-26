@@ -17,7 +17,7 @@ description: >
 license: Apache-2.0
 metadata:
   author: geemus
-  version: "1.0"
+  version: "1.1"
 ---
 
 # Review Prompt
@@ -50,6 +50,11 @@ If the user describes a failure or supplies a bad output, first trace it to the 
 Work through every dimension in order. The questions are starting points, not a complete checklist: flag anything else that would make the prompt less reliable.
 
 Skip a dimension or question that doesn't fit the prompt's type, and record what you skipped and why. For example, a tool description has no stopping behavior of its own, and a single classification call has no tools to authorize. "Doesn't fit" means the check can't apply. If it applies and the prompt says nothing about it, that is a possible finding, not a skip.
+
+Standing context, such as an `AGENTS.md` file, is loaded alongside whatever task the user gives later, so it defines no single task of its own:
+
+- **Usually doesn't fit:** checks that assume one task, such as most of Output contract, whether it's clear when the work is done, whether template variables are filled in, and an example of the finished output. Don't suggest an output format or a completion condition, since each task brings its own.
+- **Still fits:** checks on the rules themselves, such as conflicting or vague rules, missing reasons, unmarked lists, secrets, and actions that need approval. A format the file does prescribe, such as one for commit messages, still has to be clear.
 
 Report a gap only when you can name a realistic input or situation where the model would go wrong. Advice such as "add a role" or "add more examples" without one makes prompts longer, not better. A missing reason meets this bar when you can name a nearby case where the model couldn't tell whether the rule applies.
 
