@@ -15,7 +15,8 @@ Reusable agent skills for Claude Code and other AI coding agents. Follows the [a
 | `review-agents-md` | `/hax-yax:review-agents-md` | Audit AGENTS.md and equivalent agent instruction files for completeness, accuracy, agent-friendliness, freshness, scope coherence, and leanness |
 | `review-plan` | `/hax-yax:review-plan` | Evaluate a structured work plan across six quality dimensions: objective clarity, task actionability, dependency correctness, acceptance criteria completeness, scope appropriateness, and structural completeness |
 | `review-pr` | `/hax-yax:review-pr` | Review a PR, branch, or local diff across logic, security, performance, test coverage, documentation, and agent guidance; fix and commit findings on your own branch, or, on someone else's PR, report whether you can push and offer to push small fixes or post comments |
-| `review-skill` | `/hax-yax:review-skill` | Evaluate a skill for effectiveness across instruction clarity, rationale, trigger discoverability, example completeness, composability, scope coherence, and leanness |
+| `review-prompt` | `/hax-yax:review-prompt` | Review a system prompt, subagent definition, tool description, or other prompt for clarity, rationale, examples, scope, leanness, inputs, tool use and authority, output contract, and stopping and failure behavior |
+| `review-skill` | `/hax-yax:review-skill` | Evaluate a skill for effectiveness: run `review-prompt` for the general checks, then add checks for trigger discoverability, composability, naming, and packaging |
 | `upsert-agents-md` | `/hax-yax:upsert-agents-md` | Create or update AGENTS.md and equivalent agent instruction files by surveying the repository |
 | `upsert-plan` | `/hax-yax:upsert-plan` | Create and update structured work plans as GitHub issues |
 | `upsert-skill` | `/hax-yax:upsert-skill` | Manage the lifecycle of reusable agent skills stored under `.agents/skills/` |

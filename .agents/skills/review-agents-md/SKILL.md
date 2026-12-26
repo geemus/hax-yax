@@ -9,11 +9,13 @@ description: >
   TRIGGER when: user asks to review, audit, check, inspect, analyze, or
   evaluate an AGENTS.md, CLAUDE.md, or agent instruction file.
   DO NOT TRIGGER when: user asks to review a pull request (use review-pr
-  instead) or to evaluate a skill file (use review-skill instead).
+  instead), to evaluate a skill file (use review-skill instead), or to review
+  a subagent definition, system prompt, or other prompt (use review-prompt
+  instead).
 license: Apache-2.0
 metadata:
   author: geemus
-  version: "1.6"
+  version: "1.7"
 ---
 
 # Review AGENTS.md
