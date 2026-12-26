@@ -150,6 +150,8 @@ For each finding, record:
 
 When one problem shows up under several dimensions, record it once, where the fix belongs.
 
+If the prompt contains a secret, point to its line instead of quoting its value: reviews get pasted into issues and pull requests, which would spread the secret further.
+
 ### 5. Deliver the review
 
 **When another skill invoked this one**, hand back only the findings from step 4 and the skipped checks with their reasons, then continue with that skill's next step. Don't label, summarize, or refine them: the caller adds its own findings and formats everything once, so the user sees one review instead of two.
