@@ -6,7 +6,8 @@ description: >
   apply to any prompt, such as clarity, rationale, and conflicting rules, then
   compares the file with the actual repository to catch missing, stale, or
   incorrect guidance and text the file could lose. Reports one combined list of
-  findings.
+  findings. Also triggered by "is my CLAUDE.md any good" or "why does the agent
+  ignore my AGENTS.md".
   TRIGGER when: user asks to review, audit, check, inspect, analyze, or
   evaluate an AGENTS.md, CLAUDE.md, or agent instruction file.
   DO NOT TRIGGER when: user asks to review a pull request (use review-pr
@@ -39,7 +40,7 @@ Otherwise, list files in the repository (e.g., with `Glob` or `ls`) to find agen
 Resolve symlinks, and treat a file whose only content is an import (such as `@AGENTS.md`) as the file it imports, so each real file appears once. A `CLAUDE.md` that links to `AGENTS.md` is one file, and asking the user to choose between them wastes a turn.
 
 - **Exactly one file found:** proceed with that file.
-- **Multiple distinct files found:** list each path and recommend `AGENTS.md`, since other agents' files usually point to it. Offer to review all of them, and wait for the user's answer. If nobody can answer, review `AGENTS.md`, or every file if there is none, and list any you didn't review in the summary.
+- **Multiple distinct files found:** list each path and recommend `AGENTS.md`, since other agents' files usually point to it. Offer to review all of them, and wait for the user's answer. If nobody can answer, review the root `AGENTS.md`, or every file if there is none, and list any you didn't review in the summary. When reviewing several files, run steps 2–4 for each, name the file in every finding, and give one combined list and summary.
 - **No files found:** stop and tell the user: "No agent instruction file found in this repository. Expected AGENTS.md, CLAUDE.md, .github/copilot-instructions.md, .cursorrules, or .cursor/rules/."
 
 ### 2. Read the target file
@@ -92,7 +93,7 @@ Format the summary as a `note` conventional comment.
 
 ### 8. Refine prose
 
-Apply the `refine-prose` skill to the comments and summary, but not to suggested replacement text. Then present all findings and the summary to the user.
+Apply the `refine-prose` skill to the comments and summary, but not to suggested replacement text. Then present all findings and the summary to the user. If another skill called this one, hand it the findings and summary instead, and continue with that skill's next step, so the user doesn't see the same findings twice.
 
 Do not edit the reviewed file. The user decides which findings to apply, using `upsert-agents-md`.
 
@@ -111,7 +112,7 @@ Finds `AGENTS.md` in the worktree root and proceeds automatically. If `CLAUDE.md
 
 **Sample output — accuracy finding (missing path):**
 ```
-issue: `.agents/scripts/deploy.sh` is referenced in the Git Workflow section but does not exist in the repository
+a. issue: `.agents/scripts/deploy.sh` is referenced in the Git Workflow section but does not exist in the repository
 
 Remove the reference or add the missing script:
 > Remove: "Run `.agents/scripts/deploy.sh` before merging"
@@ -119,12 +120,12 @@ Remove the reference or add the missing script:
 
 **Sample output — accuracy finding (ambiguous tool):**
 ```
-question: the file references the `mytool` CLI in the Tooling section — this tool was not found locally. Is `mytool` expected to be installed separately, or is this reference stale?
+b. question: the file references the `mytool` CLI in the Tooling section — this tool was not found locally. Is `mytool` expected to be installed separately, or is this reference stale?
 ```
 
 **Sample output — finding from `review-prompt`:**
 ```
-suggestion: "follow good commit hygiene" in the Git Workflow section is vague — an agent cannot determine what this means without further context
+c. suggestion: "follow good commit hygiene" in the Git Workflow section is vague — an agent cannot determine what this means without further context
 
 Replace with an explicit rule:
 > Use Conventional Commits format: `<type>[scope]: <description>` where type is one of feat, fix, docs, refactor, test, chore.
@@ -132,7 +133,7 @@ Replace with an explicit rule:
 
 **Sample output — freshness finding:**
 ```
-suggestion: `scripts/release.sh` exists in the repository but the file never mentions it — an agent preparing a release won't know to use it
+d. suggestion: `scripts/release.sh` exists in the repository but the file never mentions it — an agent preparing a release won't know to use it
 
 Add to the Tooling section:
 > Run `scripts/release.sh <version>` to tag and publish a release.
@@ -140,7 +141,7 @@ Add to the Tooling section:
 
 **Sample output — leanness finding (verbatim duplicate):**
 ```
-issue: the "Cache module" section restates the doc comment for `Cache` (src/cache.ts) almost verbatim, creating two places to maintain the same description
+e. issue: the "Cache module" section restates the doc comment for `Cache` (src/cache.ts) almost verbatim, creating two places to maintain the same description
 
 Replace the section with a one-line pointer:
 > See the doc comment for `Cache` at `src/cache.ts`.
@@ -148,7 +149,7 @@ Replace the section with a one-line pointer:
 
 **Sample output — leanness finding (delivered another way):**
 ```
-suggestion: the Available Skills table repeats each skill's `description`, which the agent already loads with the skill — two copies to keep in sync
+f. suggestion: the Available Skills table repeats each skill's `description`, which the agent already loads with the skill — two copies to keep in sync
 
 Replace the table with a pointer:
 > Skills live under `.agents/skills/`; each `SKILL.md` describes when to use it.

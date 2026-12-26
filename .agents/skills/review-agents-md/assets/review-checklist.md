@@ -11,7 +11,7 @@ The items under each dimension are starting points, not a complete checklist: al
 Does the file cover every topic an agent needs to operate correctly?
 
 - [ ] **Repository purpose** — states the repo's goal and domain explicitly
-- [ ] **Directory structure** — documents the layout with enough detail for navigation
+- [ ] **Directory structure** — names what an agent can't learn by listing the directory, such as where key content lives, symlinks, and generated or off-limits paths
 - [ ] **Build, test, and lint commands** — names the exact commands an agent runs to verify a change
 - [ ] **Coding conventions** — names the language(s), formatting rules, and style constraints
 - [ ] **Git workflow** — covers branch naming, commit message format, and PR process
@@ -51,7 +51,7 @@ Does every reference in the file point to something that actually exists, and is
 
 **Severity guidance:**
 - Path, skill, or file reference clearly does not exist and is not external → `issue`
-- Statement, example, or command contradicts the repo or gives a wrong result → `issue`
+- Statement, example, or command contradicts the repo or gives a wrong result → `issue`, or `issue (blocking)` if following it would be unsafe
 - Path may be external, generated, or environment-specific → `question`
 - Branch name mismatch → `suggestion`
 - Tool not found locally → `question`, since it may exist in the user's environment but not the agent's
@@ -82,7 +82,6 @@ Is the file focused on agent guidance?
 - [ ] **Appropriate depth** — sections are detailed enough for agent use but not padded with background that agents do not need
 
 **Severity guidance:**
-- Content that actively misleads an agent → `issue (blocking)`
 - Content that belongs in another file → `suggestion`
 - Redundant or padded content → `nitpick`
 
@@ -117,13 +116,13 @@ See the doc comment for `Foo` at `src/foo.ts`.
 
 ### Severity guidance
 
-This also covers the text to cut that `review-prompt` finds, such as a rule stated twice in the file or an explanation of a public spec. Those are a `suggestion` unless the copies disagree.
+This also covers the text to cut that `review-prompt` finds, such as a rule stated twice in the file or an explanation of a public spec. Those are a `suggestion`.
 
 - **`suggestion`** — *pointer preferred*: section could be a one-line pointer to source documentation, but the full prose is defensible (e.g. provides agent-specific framing, summarizes for quick reference)
 - **`issue`** — *verbatim duplicate*: section repeats source documentation verbatim or near-verbatim, creating two places to maintain the same information
 - **`issue (blocking)`** — *bloat impairs usability* (rare): the file has grown so large from accumulated duplication that an agent struggles to locate actionable guidance
 
-Use `issue` rather than `suggestion` for any duplicate whose copies already disagree.
+Use `issue` rather than `suggestion` when the file disagrees with the source it repeats. Two rules within the file that contradict each other are `issue (blocking)`, as step 5 says.
 
 ### What is not a leanness finding
 
