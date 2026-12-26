@@ -15,7 +15,7 @@ description: >
 license: Apache-2.0
 metadata:
   author: geemus
-  version: "1.5"
+  version: "1.6"
 ---
 
 # Upsert AGENTS.md
@@ -128,11 +128,11 @@ After this pass, every retained paragraph should answer *"what should an agent p
 
 ### 5. Validate the draft
 
-Write the draft to a scratch file outside the repository and run `review-agents-md` on it. Fix every `issue (blocking)` finding in the draft. Keep `suggestion` findings to show the user in step 6 as optional follow-ups. Validating before approval means the user approves the exact text that gets written.
+Write the draft to a scratch file outside the repository and run `review-agents-md` on it. Fix every `issue (blocking)` finding in the draft. Keep every finding you don't fix, whatever its label, to show the user in step 6. Validating before approval means the user approves the exact text that gets written.
 
 ### 6. Present the draft
 
-State whether this is **create mode** (new file) or **update mode** (file path will be updated). Show the full draft and ask for confirmation before writing.
+State whether this is **create mode** (new file) or **update mode** (file path will be updated). Show the full draft, then the findings from step 5 that you didn't fix, so the user doesn't approve a draft without knowing its open problems. Ask for confirmation before writing.
 
 In **update mode**, also briefly describe what changed relative to the existing file: sections added, revised, or preserved.
 
