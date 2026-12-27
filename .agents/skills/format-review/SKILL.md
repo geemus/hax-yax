@@ -7,7 +7,8 @@ description: >
   review skill. Invoke directly when the user asks to format feedback, use
   conventional comments style, or label a comment as blocking, suggestion, or
   nitpick. Also holds the shared rules for a review's summary and its
-  recommended next steps, which apply only when a calling skill asks for them.
+  recommended next steps, which apply only when the calling skill or the user
+  asks for them.
   DO NOT TRIGGER when: the user asks for a review that another review skill
   covers, such as review-pr or review-plan (use that skill, which calls this
   one); giving a plain verdict such as "should we ship this?"; or writing or
