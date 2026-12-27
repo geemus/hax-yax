@@ -17,7 +17,7 @@ description: >
 license: Apache-2.0
 metadata:
   author: geemus
-  version: "1.2"
+  version: "1.3"
 ---
 
 # Review Prompt
@@ -167,7 +167,16 @@ If the prompt contains a secret or private data, never repeat the value in any p
 
 1. Format the findings with the `format-review-comments` skill. Add `(blocking)` when the problem would make the prompt fail its purpose or cause harm in realistic use, for example by producing output its consumer can't parse or taking an unapproved destructive action. Label a cut `suggestion`, or `issue` when duplicated text has drifted and the copies disagree.
 2. Add a summary of 3–7 sentences as a `note`: whether the prompt is effective as is, needs minor improvements, or needs significant rework; the most important finding; any pattern across findings; and what was skipped and why.
-3. Apply the `refine-prose` skill to the comments and summary, but not to suggested replacement text. Then present them.
+3. Add a recommendation, as described below.
+4. Apply the `refine-prose` skill to the comments, summary, and recommendation, but not to suggested replacement text. Then present them.
+
+After the summary, recommend what to do with the findings, so the user can answer with a word instead of working out a plan from the list. Refer to findings by letter and cover each one:
+
+- **Apply**: worth fixing, and the fix is clear.
+- **Decide first**: the fix depends on a choice only the user can make. Say what the choice is and which option you'd pick.
+- **Skip**: the fix costs more than the problem, for example because the case is unlikely. Say why.
+
+Leave out a group with no findings. End by offering to apply the ones you recommend, and change nothing until the user chooses. For a prompt that was pasted rather than read from a file, offer the revised text instead. If there are no findings, say no changes are needed and offer nothing. If nobody can answer, give the recommendation and stop.
 
 ## Examples
 
@@ -200,4 +209,9 @@ Skipped:
 **Sample summary:**
 ```
 note: this prompt needs minor improvements. The blocking issue is the undefined JSON keys, which break the caller. The other findings share a cause: the prompt never says what to do when a ticket lacks information. Tools and authority was skipped because the prompt is a single call with no tools. To check the fix, try a ticket that names no team.
+```
+
+**Sample recommendation:**
+```
+I recommend applying a and c, and skipping d, since tickets that long are unlikely here. Decide b first: should unclear tickets go to a default team or to a person? I'd pick a person, since a wrong owner delays the fix. Apply a and c, and send unclear tickets to a person?
 ```

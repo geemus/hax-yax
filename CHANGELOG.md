@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/); versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased] — 2026-12-27
+
+### Changed
+
+- `review-prompt` v1.3, `review-skill` v1.8, `review-agents-md` v1.9: after the summary, recommend which findings to apply, which need a decision first, and which to skip, with reasons, then offer to apply them. Before, these reviews stopped at the summary, so the user had to work out the next step, while `review-pr` already recommended one. Nothing is edited until the user chooses, and the recommendation is left out when another skill runs the review, so nested reviews don't each add their own.
+- `review-plan` v1.7: make the same recommendation for plans stored as GitHub issues. Before, it offered to apply the findings without saying which were worth applying. In-context drafts are unchanged, since their fixes are applied directly.
+
 ## [Unreleased] — 2026-12-26
 
 ### Added

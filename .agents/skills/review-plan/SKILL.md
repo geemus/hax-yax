@@ -15,7 +15,7 @@ description: >
 license: Apache-2.0
 metadata:
   author: geemus
-  version: "1.6"
+  version: "1.7"
 ---
 
 # Review Plan
@@ -98,17 +98,29 @@ After per-comment feedback, write a brief summary (3–7 sentences) covering:
 
 Format the summary as a `note` conventional comment.
 
-### 5. Refine prose
+### 5. Recommend next steps
 
-Apply the `refine-prose` skill to all prose output — comments and the summary — then present all findings and the summary to the user.
+Skip this step for an in-context draft, since step 7 applies the fixes directly, and when another skill called this one, since the caller decides what happens next.
 
-### 6. Process findings
+For a plan stored as a GitHub issue, recommend what to do with the findings, so the user can answer with a word instead of working out a plan from the list. Refer to findings by letter and cover each one:
 
-After presenting the refined findings and summary:
+- **Apply**: worth fixing, and the fix is clear.
+- **Decide first**: the fix depends on a choice only the user can make, including any `question`. Say what the choice is and which option you'd pick.
+- **Skip**: the fix costs more than the problem, for example because the plan is small enough that the gap won't mislead anyone. Say why.
 
-- **Change requests** (`issue`, `suggestion`, `nitpick`, `todo`, `chore`): for an in-context draft, apply each fix to the draft. For a GitHub issue, don't edit it: the issue body appears under the user's name, so they must approve its exact text. Offer to apply the findings with `upsert-plan` in update mode, which gets that approval, adds the attribution callout, and posts a change summary.
+Leave out a group with no findings. End by offering to apply the ones you recommend with `upsert-plan` in update mode. If there are no findings, say the plan is ready to execute and offer nothing. If nobody can answer, give the recommendation and apply nothing.
+
+### 6. Refine prose
+
+Apply the `refine-prose` skill to all prose output — comments, the summary, and any recommendation — then present everything to the user.
+
+### 7. Process findings
+
+After presenting the refined output:
+
+- **Change requests** (`issue`, `suggestion`, `nitpick`, `todo`, `chore`): for an in-context draft, apply each fix to the draft. For a GitHub issue, don't edit it: the issue body appears under the user's name, so they must approve its exact text. Once the user chooses which findings to apply, use `upsert-plan` in update mode, which gets that approval, adds the attribution callout, and posts a change summary.
 - **Informational** (`note`, `thought`): surface to the user; no action required.
-- **Questions** (`question`): ask the user for clarification before proceeding. When another skill invoked this one (e.g. `upsert-plan` step 6), don't stop to ask: add each question to the plan's Open Questions section and continue, since the caller presents the plan for approval later.
+- **Questions** (`question`): ask the user for clarification before proceeding, unless the step 5 recommendation already asked. When another skill invoked this one (e.g. `upsert-plan` step 6), don't stop to ask: add each question to the plan's Open Questions section and continue, since the caller presents the plan for approval later.
 
 ## Examples
 
@@ -155,4 +167,9 @@ Add:
 **Sample output — summary:**
 ```
 note: overall this plan needs minor improvements before it is executable. One blocking issue: Task C lacks a bounded deliverable. Two suggestions address missing acceptance criteria and an undocumented dependency. Structural completeness and objective clarity are strong. Dependency correctness is clean: the one dependency chain is correctly annotated.
+```
+
+**Sample output — recommendation (plan stored as an issue):**
+```
+I recommend applying a and c, since an agent could stall or run tasks out of order without them, and skipping b, because the documentation change is one line and easy to check by eye. Apply a and c to #133 with `upsert-plan`?
 ```
