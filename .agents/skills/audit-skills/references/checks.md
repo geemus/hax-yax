@@ -142,8 +142,8 @@ One sub-section per skill with at least one reported finding. Format:
 
 ### <skill-name>
 
-<finding formatted with format-review-comments>
-<finding formatted with format-review-comments>
+<finding formatted with format-review>
+<finding formatted with format-review>
 ```
 
 Omit skills that pass all checks cleanly. If no skills have findings, write:
@@ -163,11 +163,11 @@ One sub-section per check category that has findings. Format:
 
 ### Trigger Conflicts
 
-<finding formatted with format-review-comments>
+<finding formatted with format-review>
 
 ### Workflow Coverage
 
-<finding formatted with format-review-comments>
+<finding formatted with format-review>
 ```
 
 Omit categories with no findings. If no cross-skill issues are found, write:

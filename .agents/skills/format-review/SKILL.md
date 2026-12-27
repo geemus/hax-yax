@@ -1,24 +1,29 @@
 ---
-name: format-review-comments
+name: format-review
 description: >
   Formats review feedback on code, pull requests, plans, skills, or documents
   using the Conventional Comments standard (label (decorations): subject).
   Apply whenever producing review findings, including as a step inside another
   review skill. Invoke directly when the user asks to format feedback, use
   conventional comments style, or label a comment as blocking, suggestion, or
-  nitpick.
-  DO NOT TRIGGER when: giving a plain verdict such as "should we ship this?",
-  or writing or polishing your own text such as a commit message or PR
-  description (use refine-prose for polishing).
+  nitpick. Also holds the shared rules for a review's summary and its
+  recommended next steps, which apply only when a calling skill asks for them.
+  DO NOT TRIGGER when: the user asks for a review that another review skill
+  covers, such as review-pr or review-plan (use that skill, which calls this
+  one); giving a plain verdict such as "should we ship this?"; or writing or
+  polishing your own text such as a commit message or PR description (use
+  refine-prose for polishing).
 license: Apache-2.0
 metadata:
   author: geemus
-  version: "1.8"
+  version: "1.9"
 ---
 
-# Conventional Comments
+# Format Review
 
 Formats review comments using the [Conventional Comments](https://conventionalcomments.org/) standard. A label tells the reader at once whether a comment must be resolved, is optional, or is only for information.
+
+It also defines how to write a review's [summary](#summary) and [recommendation](#recommendation), so every review skill ends the same way. Formatting is the default: write a summary or recommendation only when the calling skill or the user asks for that part. Reformatted comments and reports with their own ending don't need either.
 
 ## When to apply
 
@@ -101,7 +106,27 @@ Use as few decorations as you can: each one should tell the reader something the
 
 ## Praise
 
-The standard encourages praise. This repo leaves it out by default: review output is read by agents and busy reviewers, and praise uses up their attention without asking for any action. Write `praise` only when the user or the calling skill asks for it.
+The standard encourages praise. This skill leaves it out by default: review output is read by agents and busy reviewers, and praise uses up their attention without asking for any action. Write `praise` only when the user or the calling skill asks for it.
+
+## Summary
+
+Apply this section only when asked for a summary. After the findings, write 3–7 sentences as a single `note`, covering:
+
+- The overall assessment, using the calling skill's scale if it gives one
+- The most important finding, naming any blocking issues
+- Any pattern across the findings
+- Any checks or dimensions skipped, including by a review skill the caller ran, and why
+- Anything else the calling skill lists
+
+## Recommendation
+
+Apply this section only when asked for a recommendation. After the summary, say what to do with the findings, so the user can answer with a word instead of working out a plan from the list. Refer to findings by letter and cover each one that asks for something; a `note` or `thought` needs no action. Leave out a group with no findings:
+
+- **Apply**: worth fixing, and the fix is clear.
+- **Decide first**: the fix depends on a choice only the user can make. Put every `question` here, since it needs an answer before anyone can act on it. Say what the choice is and which option you'd pick.
+- **Skip**: the fix costs more than the problem, for example because the case is unlikely. Say why.
+
+End by offering to apply the findings you recommend, in the way the calling skill names, if there is one, and change nothing until the user chooses. If no finding asks for action, say no changes are needed and offer nothing. If nobody can answer, give the recommendation and apply nothing.
 
 ## Examples
 

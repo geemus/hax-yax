@@ -14,12 +14,12 @@ description: >
 license: Apache-2.0
 metadata:
   author: geemus
-  version: "1.16"
+  version: "1.17"
 ---
 
 # Review PR
 
-Conducts a structured, multi-dimensional review of a pull request, branch, or local diff and formats every comment using the `format-review-comments` skill. Side effects: on the user's own branch it edits files and commits the fixes locally (step 7); it pushes to someone else's PR only when the user chooses that (step 7), and posts to GitHub only when the user asks (step 8).
+Conducts a structured, multi-dimensional review of a pull request, branch, or local diff and formats every comment using the `format-review` skill. Side effects: on the user's own branch it edits files and commits the fixes locally (step 7); it pushes to someone else's PR only when the user chooses that (step 7), and posts to GitHub only when the user asks (step 8).
 
 ## Instructions
 
@@ -99,21 +99,15 @@ Work through every dimension in order. For each, read the relevant changed files
 - Are new skills, tools, or conventions introduced without corresponding updates to agent guidance?
 - If the PR modifies AGENTS.md or CLAUDE.md directly, apply the `review-agents-md` skill to evaluate those changes.
 
-### 4. Format all feedback with format-review-comments
+### 4. Format all feedback with format-review
 
-Choose labels and decorations as `format-review-comments` describes. Add `(blocking)` when the finding must be fixed before the PR can merge.
+Choose labels and decorations as `format-review` describes. Add `(blocking)` when the finding must be fixed before the PR can merge.
 
 ### 5. Write a review summary
 
-After the per-comment feedback, write a brief summary (3–7 sentences) covering:
+Write a summary, following the Summary section of `format-review`. Assess whether the PR is ready to merge, needs minor changes, or needs significant rework. On someone else's PR, also say whether the user can push to it, and the reason if not (e.g. "you can push to this PR: maintainer edits are allowed").
 
-- Overall assessment — ready to merge, needs minor changes, or needs significant rework
-- The most important finding (name any blocking issues)
-- Any patterns visible across the diff
-- Any skipped dimensions and why
-- On someone else's PR, whether the user can push to it, and the reason if not (e.g. "you can push to this PR: maintainer edits are allowed")
-
-Format the summary as a `note` conventional comment.
+Don't add that skill's recommendation: step 7 decides what happens to the findings.
 
 ### 6. Refine prose
 
