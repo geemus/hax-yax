@@ -12,7 +12,7 @@ description: >
 license: Apache-2.0
 metadata:
   author: geemus
-  version: "1.4"
+  version: "1.5"
 ---
 
 # Audit Skills
@@ -48,7 +48,7 @@ Run after Pass 1, because these checks compare all skills at once. Run each **Cr
 ### Report
 
 1. Build the report in the order **Report Format** in `checks.md` gives: structural findings, cross-skill findings, coverage map, summary.
-2. Format every finding with the `format-review-comments` skill, using the severity `checks.md` gives for that check.
+2. Format every finding with the `format-review` skill, using the severity `checks.md` gives for that check.
 3. Apply the `refine-prose` skill to the report, then present it to the user.
 
 ## Examples

@@ -15,12 +15,12 @@ description: >
 license: Apache-2.0
 metadata:
   author: geemus
-  version: "1.7"
+  version: "1.8"
 ---
 
 # Review Plan
 
-Evaluates a structured work plan across six quality dimensions and formats every finding using the `format-review-comments` skill.
+Evaluates a structured work plan across six quality dimensions and formats every finding using the `format-review` skill.
 
 ## Instructions
 
@@ -83,32 +83,19 @@ These checks assume the plan format from `upsert-plan` step 4, which `implement-
 - Is the Background section grounded in what exists today, not just what will be built?
 - Are agent-instruction files (AGENTS.md, CLAUDE.md) mentioned in a final task when the work touches repo structure, skills, or conventions?
 
-### 3. Format all findings with format-review-comments
+### 3. Format all findings with format-review
 
-Choose labels and decorations as `format-review-comments` describes. Add `(blocking)` when the finding would stop an agent from carrying out the plan reliably.
+Choose labels and decorations as `format-review` describes. Add `(blocking)` when the finding would stop an agent from carrying out the plan reliably.
 
 ### 4. Write a review summary
 
-After per-comment feedback, write a brief summary (3–7 sentences) covering:
-
-- Overall assessment — ready to execute, needs minor improvements, or needs significant rework
-- The most important finding (name any blocking issues)
-- Any patterns visible across the plan
-- Any skipped dimensions and why
-
-Format the summary as a `note` conventional comment.
+Write a summary, following the Summary section of `format-review`. Assess whether the plan is ready to execute, needs minor improvements, or needs significant rework.
 
 ### 5. Recommend next steps
 
 Skip this step for an in-context draft, since step 7 applies the fixes directly, and when another skill called this one, since the caller decides what happens next.
 
-For a plan stored as a GitHub issue, recommend what to do with the findings, so the user can answer with a word instead of working out a plan from the list. Refer to findings by letter and cover each one:
-
-- **Apply**: worth fixing, and the fix is clear.
-- **Decide first**: the fix depends on a choice only the user can make, including any `question`. Say what the choice is and which option you'd pick.
-- **Skip**: the fix costs more than the problem, for example because the plan is small enough that the gap won't mislead anyone. Say why.
-
-Leave out a group with no findings. End by offering to apply the ones you recommend with `upsert-plan` in update mode. If there are no findings, say the plan is ready to execute and offer nothing. If nobody can answer, give the recommendation and apply nothing.
+For a plan stored as a GitHub issue, add a recommendation, following the Recommendation section of `format-review`. Offer to apply the findings with `upsert-plan` in update mode. If no changes are needed, say the plan is ready to execute.
 
 ### 6. Refine prose
 
