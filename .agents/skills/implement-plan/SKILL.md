@@ -15,7 +15,7 @@ description: >
 license: Apache-2.0
 metadata:
   author: geemus
-  version: "1.8"
+  version: "1.9"
 ---
 
 # Implement Plan
@@ -35,13 +35,13 @@ Accept the plan as:
 
 If no plan is specified, ask: "Which plan issue should I implement? Provide an issue number, `#N` reference, or full URL."
 
-Fetch the plan with `gh issue view <N> --json number,title,body` (add `--repo owner/repo` when given a URL). If the issue cannot be fetched, report the error and stop.
+Fetch the plan with `gh issue view <N> --json number,title,body,state,author` (add `--repo owner/repo` when given a URL). If the issue cannot be fetched, report the error and stop.
 
 ### 2. Prepare a feature branch
 
-Find the default branch with `gh repo view --json defaultBranchRef --jq .defaultBranchRef.name`. If the current branch is the default branch, create and switch to `claude/implement-plan-<N>`. Otherwise stay on the current branch: the user may have prepared it. Use this branch for every commit that follows, and pass the default branch to `review-pr` as the base. Without a feature branch, commits land on the default branch, `review-pr` compares it against itself and reviews nothing, and there is no branch to open the PR from.
+Find the default branch with `gh repo view --json defaultBranchRef --jq .defaultBranchRef.name`. If the current branch is the default branch, switch to `claude/implement-plan-<N>`, creating it if it doesn't exist; an earlier run may have left it. If uncommitted changes block the switch, stop and ask rather than stashing or discarding them. Otherwise stay on the current branch: the user may have prepared it. Use this branch for every commit that follows, and pass `origin/<default-branch>` to `review-pr` as the base. Without a feature branch, commits land on the default branch, `review-pr` compares it against itself and reviews nothing, and there is no branch to open the PR from.
 
-If the branch already has commits ahead of the default branch (`git log <default-branch>..HEAD`), this is likely a re-run. Compare those commits and their diff against the unchecked tasks, and treat a task as done when the branch already contains its change. Step 3 lists which tasks you treated as done, so the user can correct you before work starts.
+Run `git fetch origin`, then check for commits ahead of the default branch (`git log origin/<default-branch>..HEAD`) and uncommitted changes (`git status`). Compare against `origin/` because a local default branch that is behind makes commits already merged upstream look like part of this branch. If there are commits or uncommitted changes, this is likely a re-run. Uncommitted changes count because step 5 is the first commit, so a run interrupted during step 4 leaves all its work uncommitted. Compare the commits, their diff, and the uncommitted changes, including untracked files, against the unchecked tasks, and treat a task as done only when they clearly contain its whole change. If a task looks partly done, finish it. Step 3 lists which tasks you treated as done, so the user can correct you.
 
 ### 3. Parse and present unchecked tasks
 
@@ -51,13 +51,22 @@ If the issue has no task checkboxes, check for sub-issues with `gh api repos/{ow
 
 Respect dependency annotations (e.g. `_(depends on: Task A)_`) to order tasks so every declared dependency comes first. Implement `_(parallel with: Task X)_` tasks sequentially.
 
-If any task's dependency can't be satisfied in this run (it names something outside the plan, matches no task, or the dependencies form a cycle), list those tasks with the unmet dependency and stop to ask the user how to proceed. Guessing an order risks building on work that doesn't exist yet.
-
-Present the task list to the user:
+Show the user the task list:
 - State the plan issue number and title
-- List all unchecked tasks grouped by phase (if phases exist), marking any the branch already covers (step 2)
+- List all unchecked tasks grouped by phase (if phases exist), marking any already done (step 2)
 
-Ask "Proceed?" and wait for the answer. This is the run's only approval: from here through step 8, the skill implements, commits, reviews, validates, pushes, and opens the PR without asking again, so the user can leave it running. It stops early only where a step says to (a blocked task, a `create-commit` confirmation, or a validation escalation).
+Stop and ask before starting only if something is wrong that would make the run build the wrong thing or include work that isn't part of the plan. For example:
+- A task's dependency can't be satisfied in this run: it names something outside the plan, matches no task, or is part of a cycle. Guessing an order risks building on work that doesn't exist yet.
+- The issue is closed, or every task in it is already checked.
+- The working tree has uncommitted changes, or the branch has commits, that don't belong to this plan. Both would end up in its PR.
+- The plan contradicts itself, or leaves open a decision that changes what to build.
+- The plan's author can't write to the repository that holds the issue. Authors can edit their own issues at any time, so the text may have changed since the user read it, and this run would act on it unseen. Skip this check when the author is the user (`gh api user --jq .login`). Otherwise run `gh api repos/{owner}/{repo}/collaborators/<author>/permission --jq .permission`, and stop unless it returns `admin` or `write`. If the command fails, treat access as unknown and stop. Name the author when you ask, and point out any task that looks out of place.
+
+Name every problem you found in one message, with a recommended way forward for each, so one reply is enough to start the run. For a minor uncertainty, choose the sensible option, say so, and keep going.
+
+Otherwise, start step 4 in the same turn, without asking for confirmation. If every task is already done (step 2), go to step 5 instead, so an interrupted run can still finish. Invoking this skill is the approval: from here through step 8, it implements, commits, reviews, validates, pushes, and opens the PR. The user may have moved on to other work, so an unneeded question leaves the run idle until they notice.
+
+After work starts, stop early only where a step says to (a blocked task, a `create-commit` confirmation, or a validation escalation).
 
 ### 4. Implement each task in order
 
@@ -121,6 +130,8 @@ When all commands pass, or the step is skipped or only pre-existing failures rem
 
 Push the branch with `git push -u origin <branch>`.
 
+Check whether the branch already has an open PR with `gh pr list --head <branch> --state open --json number,url`. If it does, the push updated it, and `gh pr create` would fail. Skip the rest of this step: report the PR's URL and anything that would have gone in its body, such as open questions or pre-existing failures, and leave its description alone, since the user may have edited it.
+
 Derive the PR title from the plan issue title. Keep it concise (under 70 characters) and imperative (e.g. "Add implement-plan skill to orchestrate plan execution").
 
 Write the PR body, linking back to the plan issue:
@@ -181,7 +192,19 @@ Phase 2 — Implementation (5 tasks):
 Phase 3 — Housekeeping (1 task):
   - [ ] Run upsert-agents-md  _(depends on: Phase 2)_
 
-Ready to implement these 8 tasks. Proceed?
+Starting: Define task-parsing contract
+```
+
+**Sample stop before starting:**
+```
+Plan: #126 — Add implement-plan skill to orchestrate plan execution
+
+I haven't started, because of one problem:
+  - "Confirm checkpointing behavior" says to store progress in the plan issue, but
+    "Create .agents/skills/implement-plan/SKILL.md" says never to edit that issue.
+    Recommended: never edit the issue, and read progress from the branch.
+
+Should I go ahead on that basis?
 ```
 
 **Sample blocking-finding fix:**
@@ -222,7 +245,7 @@ All validation commands pass. Proceeding to step 8 (push and open PR).
 **Sample full flow (happy path):**
 ```
 Step 2 — on `main`; created and switched to `claude/implement-plan-126`
-Step 3 — 4 unchecked tasks presented; user approved
+Step 3 — 4 unchecked tasks listed; no problems found, so started immediately
 Step 4 — [task 1 done] [task 2 done] [task 3 done] [task 4 done]
 Step 5 — /create-commit
 Step 6 — /review-pr claude/implement-plan-126 (no blocking findings)
