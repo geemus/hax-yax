@@ -6,7 +6,7 @@ All notable changes to this project are documented here. Format follows [Keep a 
 
 ### Changed
 
-- `implement-plan` v1.9: start work right after listing the tasks instead of asking "Proceed?". Invoking the skill is already the approval, and the extra question left background runs idle until the user noticed. It still stops before starting when something is wrong, such as an unmet dependency, a closed issue, unrelated changes that would end up in the PR, or a plan that leaves open what to build, and it reports every problem at once with a recommendation. On a re-run, it treats a task as done only when the branch clearly contains the whole change, since the user no longer confirms that list first.
+- `implement-plan` v1.9: start work right after listing the tasks instead of asking "Proceed?". Invoking the skill is already the approval, and the extra question left background runs idle until the user noticed. It still stops before starting when something is wrong, such as an unmet dependency, a closed issue, unrelated changes that would end up in the PR, or a plan that leaves open what to build, and it reports every problem at once with a recommendation. On a re-run, it treats a task as done only when the branch clearly contains the whole change, since the user no longer confirms that list first. Re-runs also count uncommitted work from an interrupted run, compare against `origin/<default-branch>` so an outdated local branch doesn't cause a needless stop, reuse an existing `claude/implement-plan-<N>` branch, and report an already open PR instead of failing to create a second one.
 
 ## [Unreleased] — 2026-12-26
 
