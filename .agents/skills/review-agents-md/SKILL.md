@@ -17,12 +17,12 @@ description: >
 license: Apache-2.0
 metadata:
   author: geemus
-  version: "1.8"
+  version: "1.9"
 ---
 
 # Review AGENTS.md
 
-Audits agent instruction files. Such a file is a prompt, so the `review-prompt` skill runs the general checks. This skill adds the checks that compare the file with its repository, such as whether the paths, scripts, and branch names it mentions exist, then presents everything as one review. The review is read-only: it runs commands such as `git` and `ls` to check references, and never edits the file.
+Audits agent instruction files. Such a file is a prompt, so the `review-prompt` skill runs the general checks. This skill adds the checks that compare the file with its repository, such as whether the paths, scripts, and branch names it mentions exist, then presents everything as one review. The review is read-only: it runs commands such as `git` and `ls` to check references, and never edits the file unless the user accepts the offer in step 8.
 
 ## Instructions
 
@@ -91,11 +91,23 @@ After per-comment feedback, write a brief summary (3–7 sentences) covering:
 
 Format the summary as a `note` conventional comment.
 
-### 8. Refine prose
+### 8. Recommend next steps
 
-Apply the `refine-prose` skill to the comments and summary, but not to suggested replacement text. Then present all findings and the summary to the user. If another skill called this one, hand it the findings and summary instead, and continue with that skill's next step, so the user doesn't see the same findings twice.
+If another skill called this one, skip this step, since the caller decides what happens to the findings.
 
-Do not edit the reviewed file. The user decides which findings to apply, using `upsert-agents-md`.
+Otherwise, recommend what to do with the findings, so the user can answer with a word instead of working out a plan from the list. Refer to findings by letter and cover each one:
+
+- **Apply**: worth fixing, and the fix is clear.
+- **Decide first**: the fix depends on a choice only the user can make. Say what the choice is and which option you'd pick.
+- **Skip**: the fix costs more than the problem, for example because the case is unlikely. Say why.
+
+Leave out a group with no findings. End by offering to apply the ones you recommend with `upsert-agents-md`. If there are no findings, say no changes are needed and offer nothing.
+
+### 9. Refine and present
+
+Apply the `refine-prose` skill to the comments, summary, and recommendation, but not to suggested replacement text. Then present everything to the user. If another skill called this one, hand it the findings and summary instead, and continue with that skill's next step, so the user doesn't see the same findings twice.
+
+Do not edit the reviewed file until the user chooses which findings to apply. If nobody can answer, stop after presenting.
 
 ## Examples
 
@@ -158,4 +170,9 @@ Replace the table with a pointer:
 **Sample output — summary:**
 ```
 note: overall this AGENTS.md needs minor improvements before it reliably guides agents. One blocking issue: the Security section never says not to commit `.env`, which the repo's `.gitignore` doesn't exclude. Two suggestions address vague conventions and a skills table that repeats each skill's description. Cross-referencing found all file paths accurate. `review-prompt` skipped most of its output contract checks, because the file doesn't define a single task.
+```
+
+**Sample output — recommendation:**
+```
+I recommend applying a, c, d, e, and f. Decide b first: is `mytool` still in use? I'd remove the reference, since nothing else in the repository mentions it. Apply those five and remove the `mytool` reference with `upsert-agents-md`?
 ```
