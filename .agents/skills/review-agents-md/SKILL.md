@@ -101,13 +101,13 @@ Otherwise, recommend what to do with the findings, so the user can answer with a
 - **Decide first**: the fix depends on a choice only the user can make. Say what the choice is and which option you'd pick.
 - **Skip**: the fix costs more than the problem, for example because the case is unlikely. Say why.
 
-Leave out a group with no findings. End by offering to apply the ones you recommend with `upsert-agents-md`. If there are no findings, say no changes are needed and offer nothing.
+Leave out a group with no findings. End by offering to apply the ones you recommend with `upsert-agents-md`. If there are no findings, say no changes are needed and offer nothing. If nobody can answer, give the recommendation and apply nothing.
 
 ### 9. Refine and present
 
 Apply the `refine-prose` skill to the comments, summary, and recommendation, but not to suggested replacement text. Then present everything to the user. If another skill called this one, hand it the findings and summary instead, and continue with that skill's next step, so the user doesn't see the same findings twice.
 
-Do not edit the reviewed file until the user chooses which findings to apply. If nobody can answer, stop after presenting.
+Do not edit the reviewed file until the user chooses which findings to apply.
 
 ## Examples
 

@@ -104,13 +104,13 @@ Otherwise, recommend what to do with the findings, so the user can answer with a
 - **Decide first**: the fix depends on a choice only the user can make. Say what the choice is and which option you'd pick.
 - **Skip**: the fix costs more than the problem, for example because the case is unlikely. Say why.
 
-Leave out a group with no findings. End by offering to apply the ones you recommend with `upsert-skill`. If there are no findings, say no changes are needed and offer nothing.
+Leave out a group with no findings. End by offering to apply the ones you recommend with `upsert-skill`. If there are no findings, say no changes are needed and offer nothing. If nobody can answer, give the recommendation and apply nothing.
 
 ### 8. Refine and present
 
 Apply the `refine-prose` skill to all prose output — comments, the summary, and the recommendation — before presenting it. Do not apply it to code blocks or inline fix suggestions. Then present everything to the user, or hand it to the calling skill.
 
-Do not edit the reviewed skill until the user chooses which findings to apply. If nobody can answer, stop after presenting.
+Do not edit the reviewed skill until the user chooses which findings to apply.
 
 ## Examples
 
