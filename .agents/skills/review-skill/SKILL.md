@@ -17,7 +17,7 @@ description: >
 license: Apache-2.0
 metadata:
   author: geemus
-  version: "1.7"
+  version: "1.8"
 ---
 
 # Review Skill
@@ -94,11 +94,23 @@ After the findings, write a brief summary (3–7 sentences) covering:
 
 Format the summary as a `note` conventional comment.
 
-### 7. Refine prose
+### 7. Recommend next steps
 
-Apply the `refine-prose` skill to all prose output — comments and the summary — before presenting it. Do not apply it to code blocks or inline fix suggestions. Then present all findings and the summary to the user.
+If another skill called this one, skip this step, since the caller decides what happens to the findings.
 
-Do not edit the reviewed skill. The author decides which findings to apply, using `upsert-skill`.
+Otherwise, recommend what to do with the findings, so the user can answer with a word instead of working out a plan from the list. Refer to findings by letter and cover each one:
+
+- **Apply**: worth fixing, and the fix is clear.
+- **Decide first**: the fix depends on a choice only the user can make. Say what the choice is and which option you'd pick.
+- **Skip**: the fix costs more than the problem, for example because the case is unlikely. Say why.
+
+Leave out a group with no findings. End by offering to apply the ones you recommend with `upsert-skill`. If there are no findings, say no changes are needed and offer nothing. If nobody can answer, give the recommendation and apply nothing.
+
+### 8. Refine and present
+
+Apply the `refine-prose` skill to all prose output — comments, the summary, and the recommendation — before presenting it. Do not apply it to code blocks or inline fix suggestions. Then present everything to the user, or hand it to the calling skill.
+
+Do not edit the reviewed skill until the user chooses which findings to apply.
 
 ## Examples
 
@@ -132,4 +144,9 @@ Add after the existing description:
 **Sample output — summary:**
 ```
 note: overall this skill needs minor improvements before it is reliable. Two blocking issues: step 3 leaves the agent to guess how to process results, and the description has no trigger boundary with `upsert-skill`. Both leave a decision to the agent that the author has already made. `review-prompt` skipped the question about untrusted input because the skill reads only files the author controls.
+```
+
+**Sample output — recommendation:**
+```
+I recommend applying a and b, since both make the skill unreliable, and skipping c, because the two terms are close enough that an agent won't confuse them. Apply a and b with `upsert-skill`?
 ```
