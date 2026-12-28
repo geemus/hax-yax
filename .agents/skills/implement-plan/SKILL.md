@@ -15,7 +15,7 @@ description: >
 license: Apache-2.0
 metadata:
   author: geemus
-  version: "1.9"
+  version: "1.10"
 ---
 
 # Implement Plan
@@ -89,13 +89,18 @@ If `create-commit` reports nothing to commit, note this. Then go to step 6.
 
 ### 6. Review via review-pr
 
-Invoke the `review-pr` skill on the current branch against the default branch:
+Invoke the `review-pr` skill on the current branch against the default branch, and pass it the plan as fetched in step 1:
 
 ```
 /review-pr <current-branch>
+
+Plan: #<N> — <title>
+<full issue body>
 ```
 
-On the user's own branch, `review-pr` fixes actionable findings and commits them. This run is unattended: `review-pr` lists its questions instead of asking them. Carry any unresolved questions into the PR body under a `## Open questions` heading so reviewers see them. Then go to step 7.
+No PR exists yet to link the issue, so without the plan `review-pr` can't tell whether a task was missed. Pass the text rather than asking `review-pr` to fetch the issue, so an edit made since step 1 can't change what the work is checked against.
+
+On the user's own branch, `review-pr` fixes actionable findings, including unmet tasks from the plan you passed, and commits them. This run is unattended: `review-pr` lists its questions instead of asking them. Carry any unresolved questions into the PR body under a `## Open questions` heading so reviewers see them. Then go to step 7.
 
 ### 7. Run lint and tests on final state
 
