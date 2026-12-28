@@ -43,7 +43,7 @@ IGNORED_ATTACHMENTS = {
     "agent_listing_delta", "auto_mode", "command_permissions",
     "compact_file_reference", "credential_org", "critical_system_reminder",
     "date", "deferred_tools_delta", "deferred_tools_record",
-    "edited_text_file", "environment", "file", "instructions",
+    "environment", "file", "instructions",
     "mcp_instructions_delta", "model", "prompt_snapshot",
     "remote_session_change", "session_context", "silent_turn_reminder",
     "skill_listing", "skill_mention", "thinking_drop", "total_tokens_reminder",
@@ -157,7 +157,7 @@ class Extractor:
         for block in content or []:
             kind = as_dict(block).get("type")
             if kind == "text":
-                if block.get("text", "").strip():
+                if (block.get("text") or "").strip():
                     label = "API ERROR" if record.get("isApiErrorMessage") else "ASSISTANT"
                     self.add(line, label, block["text"])
             elif kind == "tool_use":
@@ -288,6 +288,11 @@ class Extractor:
             # where they first ran.
             self.add(line, "HARNESS (skills reloaded after compaction)", ", ".join(
                 str(as_dict(s).get("name")) for s in item.get("skills") or []))
+        elif kind == "edited_text_file":
+            # The user fixing the agent's work by hand looks like this, but so
+            # does a linter or a shell command.
+            self.add(line, "FILE CHANGED (author unknown)", shorten(
+                f"{item.get('filename')}\n{text_of(item.get('snippet'))}", LIMIT_RESULT))
         elif kind not in IGNORED_ATTACHMENTS:
             self.unrecognized[f"attachment {kind}"] += 1
 
@@ -332,18 +337,23 @@ def run(session, out):
                 record = json.loads(raw)
             except ValueError:
                 record = None
-            if isinstance(record, dict):
-                extractor.feed(total, record)
-            else:
+            if not isinstance(record, dict):
                 extractor.unrecognized["unreadable line"] += 1
+                continue
+            try:
+                extractor.feed(total, record)
+            except (AttributeError, KeyError, TypeError, ValueError):
+                # One odd record shouldn't cost the whole extract.
+                extractor.unrecognized[f"malformed {record.get('type')} record"] += 1
 
     unrecognized = ", ".join(
         f"{name} ×{n}" for name, n in extractor.unrecognized.most_common()) or "none"
-    # A subagent transcript may hold only its prompt and tool calls, since a
-    # subagent can report through a tool instead of a reply.
-    if not any(extractor.counts[label] for label in ("USER", "ASSISTANT", "CALLER PROMPT")):
+    # Subagent and `claude -p` sessions can hold only a prompt and tool calls,
+    # so accept any sign of a conversation, not just the user's messages.
+    if not any(extractor.counts[label] for label in (
+            "USER", "ASSISTANT", "CALLER PROMPT", "UNKNOWN ORIGIN", "TOOL CALL")):
         raise ExtractError(
-            f"no human messages or replies in {transcript} ({total} lines; "
+            f"no messages or replies in {transcript} ({total} lines; "
             f"unrecognized: {unrecognized}). It may not be a session "
             "transcript, or the format may have changed")
 

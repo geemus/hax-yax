@@ -120,6 +120,7 @@ Handle each finding the user chooses by its destination. For a skill, the first 
 - **A skill from the same plugin as this one**, when the current repository isn't that plugin's: draft an issue, as described below. Editing the installed copy would be lost at the next update.
 - **Any other skill outside the current repository:** only report the finding, since you don't know who maintains the skill or whether they want issues.
 - **Prompting, or nowhere:** there is nothing to apply.
+- **Anywhere else**, such as the user's personal CLAUDE.md or settings: show the exact change and the file, and make it only after the user approves, since it affects their other projects too.
 
 **Drafting an issue:** find the plugin's manifest at `.claude-plugin/plugin.json` in a parent of this skill's directory, and use its `repository` as the target. If there is no manifest or it names no repository, only report the finding. Describe the problem in general terms: the skill, what it did, what it should do instead, and the suggested change. Leave out anything private to the user's project, such as names, paths, code, and quotes from the session, because the issue may be public. Search the open issues there first, and tell the user about a match instead of drafting a duplicate. Then hand the title, body, and target to `post-to-github`, which shows the exact text and posts only after the user approves.
 
