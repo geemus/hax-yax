@@ -58,7 +58,7 @@ If there is no PR, use the commit messages (`git log <base>..<branch>`) as the s
 
 Then look for the plan behind the change. A description says what the author did, while a plan says what was agreed, so only the plan can show that something is missing. Use the first of these that applies, alongside the description or commit messages:
 
-1. **A plan the user or a calling skill supplies.** Use that text as given and don't fetch the issue again, since it may have been edited after the work started.
+1. **A plan the user or a calling skill supplies.** Use supplied text as given and don't fetch the issue again, since it may have been edited after the work started. If you get only a reference, such as `#12`, fetch that issue.
 2. **The issues the PR closes**, if there is a PR. For a branch, check whether it has one with `gh pr view <branch>`; an answer that none exists is not a failed lookup. List the issues with `gh pr view <PR> --json closingIssuesReferences --jq '.closingIssuesReferences[].url'`, read each with `gh issue view <url> --json number,title,body`, and use every one that has tasks or acceptance criteria. An issue without either, such as a bug report, is background rather than a plan.
 
 If neither gives a plan, continue without one. If a lookup fails, continue too, but say so in the summary, so a failed lookup isn't mistaken for a change with no plan.
