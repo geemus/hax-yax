@@ -5,8 +5,8 @@ description: >
   when the user wants to plan a feature, bug fix, project, or any body of
   work — also triggered by "make a plan", "scope out this work", "break down
   this task", "help me plan", or "create a GitHub issue for this". In update
-  mode (triggered by an issue number or URL), edits the issue in place and
-  posts a change-summary comment.
+  mode (when asked to change an existing plan issue), edits the issue in place
+  and posts a change-summary comment.
   TRIGGER when: user asks to plan, scope, or break down work, or to revise an
   existing plan issue.
   DO NOT TRIGGER when: user asks to create, update, or delete a skill (use
@@ -16,7 +16,7 @@ description: >
 license: Apache-2.0
 metadata:
   author: geemus
-  version: "2.11"
+  version: "2.12"
 ---
 
 # Upsert Plan
@@ -30,17 +30,16 @@ Turns a work description into a structured, executable plan and writes it to a G
 Collect the following (ask only for what is missing):
 
 - **Work description** — what needs to be done (required; may be provided inline as skill args). If the description is too vague to decompose into concrete tasks without guessing, ask 1–2 targeted clarifying questions before continuing.
-- **Existing issue target** — if the inline args contain a bare integer (e.g. `35`), a `#N` reference (e.g. `#35`), or a full GitHub issue URL (e.g. `https://github.com/owner/repo/issues/35`), extract the issue number (and repo from the URL if present). This activates **update mode**; otherwise the skill runs in **create mode**. In update mode, the existing issue body is the baseline plan. If the args include changes (e.g. `#35 add a caching phase`), apply them. If they're a bare issue reference, ask what should change. If the user says "refresh it", re-run the survey and revise only what it contradicts. Update mode edits only the named issue. If it has sub-issues (`gh api repos/{owner}/{repo}/issues/<N>/sub_issues`) and the change affects them, name the children that would change and ask before touching them, since each one is another post under the user's name.
-- **Repository** — use the repo from the issue URL if given; otherwise parse `owner/repo` from `git remote get-url origin`. If that fails, ask: "Could not infer the GitHub repository from git remote. Please provide the repository in `owner/repo` format."
+- **Existing issue target** — use **update mode** when the args ask to change an existing plan: they are only an issue reference (`35`, `#35`, or a URL such as `https://github.com/owner/repo/issues/35`), or they pair a `#N` or URL with a change to that issue. Extract the issue number, and the repo from a URL. Otherwise use **create mode**. A number inside a description ("Upgrade to Node 22") isn't a reference, and an issue named as context ("a follow-up to #35") is background for a new plan. If it's still unclear, ask; if nobody can answer, use create mode, since it overwrites nothing. In update mode, fetch the issue once you know its repository (see below): `gh issue view <N> --repo <owner>/<repo> --json title,body`. If that fails, report the error and stop. The body is the baseline plan, and you need it later for the change summary. If the issue isn't a plan, such as a bug report, updating it would replace what its author wrote, so ask whether to create a new plan issue that links to it (recommended) or replace its body; if nobody can answer, create the new issue. If the args include changes (e.g. `#35 add a caching phase`), apply them. If they're a bare issue reference, ask what should change. If the user says "refresh it", re-run the survey and revise only what it contradicts. Update mode edits only the named issue. If it has sub-issues (`gh api repos/<owner>/<repo>/issues/<N>/sub_issues`) and the change affects them, name the children that would change and ask before touching them, since each one is another post under the user's name.
+- **Repository** — use the repo from the issue URL if given; otherwise parse `owner/repo` from `git remote get-url origin`. If that fails, ask: "Could not infer the GitHub repository from git remote. Please provide the repository in `owner/repo` format." Use this repository in every later command: pass `--repo <owner>/<repo>` to `gh issue` and `gh pr`, and fill in `gh api` paths yourself, since `gh` otherwise uses the current directory's repository. If the current checkout is a different repository, read the target's files with `gh api`, or say in Background that the code wasn't surveyed.
 - **Sub-issues** — if the work description clearly involves multiple distinct phases or bodies of work, ask now whether the user wants each phase tracked as a separate sub-issue linked to a parent.
 
 ### 2. Survey the context
 
 Before planning, ground the plan in reality. For a **simple task** (a single isolated change with no cross-cutting concerns, usually fewer than 3 tasks), a lightweight survey — checking only the immediately relevant directory and any context files — is sufficient; skip the open issues/PRs search. For multi-phase or cross-cutting work, run the full survey below.
 
-- **Existing issue content** *(update mode only)*: Fetch the current title and body of the target issue with `gh issue view <N> --json title,body` (add `--repo owner/repo` when known) to use as planning context and to compute a change summary later.
 - **Codebase scan**: Use `Glob` to map the directory structure around the relevant area. Use `Grep` to search for key terms from the work description. Check for context files (all optional): `CLAUDE.md`, `README.md`, `AGENTS.md`. Read any that exist for conventions and constraints; if absent, proceed without them.
-- **Open issues / PRs** *(skip for simple tasks)*: Run `gh issue list --search "<keyword>" --state open` and `gh pr list --search "<keyword>" --state open`, where the keyword is a specific noun or action from the work description that would appear in issue titles. If no issues or PRs exist yet, note the absence and continue.
+- **Open issues / PRs** *(skip for simple tasks)*: Run `gh issue list --repo <owner>/<repo> --search "<keyword>" --state open` and `gh pr list --repo <owner>/<repo> --search "<keyword>" --state open`, where the keyword is a specific noun or action from the work description that would appear in issue titles. If no issues or PRs exist yet, note the absence and continue.
 - **Best practices search** *(skip for simple tasks)*: Form a concise search query by extracting the primary technology or action noun from the work description and appending "best practices" (e.g., "add rate limiting to the API" → "API rate limiting best practices"; "postgres connection pooling" → "postgres connection pooling best practices"). Run one to two targeted `WebSearch` queries. Note findings that affect the approach or add assumptions; steps 3 and 4 use them.
 - **Constraints**: Note tech stack, dependencies, CI requirements, and anything that restricts the approach.
 - Record what already exists and what must be built from scratch — this feeds the Background section.
@@ -102,7 +101,7 @@ Unknowns that need resolution before or during the work. Distinct from Assumptio
 If sub-issue tracking was agreed in step 1, split the plan so each issue can be worked independently, and each checkbox lives in exactly one issue:
 
 - **Parent**: an overview with Objective, Background, Approach, a list of phases in place of Tasks, the overall Acceptance Criteria, and any plan-wide Assumptions, Future Work, or Open Questions. It has no task checkboxes.
-- **Each child**: a complete plan for one phase, with its own Objective, a first line `Part of #<parent>` (filled in once the parent exists), that phase's Tasks and Acceptance Criteria, and any Assumptions or Open Questions specific to it. A child should be runnable on its own with `implement-plan`.
+- **Each child**: a complete plan for one phase, with its own Objective, a first line `Part of #<parent>` (filled in once the parent exists), that phase's Tasks and Acceptance Criteria, and any Assumptions or Open Questions specific to it. A child should be runnable on its own with `implement-plan`. If it needs an earlier phase merged first, say so by phase title in its Assumptions, not in a task's `depends on` note, since `implement-plan` stops on a dependency outside the issue.
 
 Apply steps 5–7 to the parent and every child.
 
@@ -118,7 +117,25 @@ Do not remove tasks needed for the objective.
 
 ### 6. Review plan
 
-Invoke the `review-plan` skill on the current plan draft. It applies its change requests to the draft and adds any questions to Open Questions instead of asking, so continue to step 7 when it returns: step 8 is where the user reviews the plan.
+If this update only applies findings the user chose from a `review-plan` review in this conversation, skip this step and say so in step 8, since another review could raise the findings they just declined.
+
+Review the draft once with the `review-plan` skill in report-only mode. For a simple task (as defined in step 2), run it inline, since a small plan doesn't justify the time and tokens a subagent spends re-reading the repository. For any other plan, run it in one subagent: you wrote the draft, so you would review it with the same assumptions.
+
+- **Use a new agent that doesn't inherit this conversation**, not a fork, which would carry your assumptions into the review.
+- **Have it load the `review-plan` skill in report-only mode.** Name the copy that belongs with this skill, such as `hax-yax:review-plan` when this one runs as a `hax-yax` plugin skill, since another installed copy may lack that mode.
+- **Pass it** the full draft, the target repository and whether the current checkout is that repository, the user's request, and the decisions the user made, such as answers to your questions. Leave out your own reasoning, so it judges the plan as a new reader would.
+- **With sub-issues**, pass the parent and every child to the same subagent, so it can catch gaps and overlaps between them. Tell it that the parent lists phases instead of tasks on purpose.
+- **In update mode**, also tell it that checked tasks are finished work whose wording stays as it is.
+
+Wait for the result before changing anything, so the review and your edits don't overlap. If you can't start a subagent, such as when the tool is missing or your instructions don't allow it, or if the subagent fails, can't load the skill, or returns without completing the review, run `review-plan` inline in report-only mode instead.
+
+Then process the findings yourself, because you know what the user decided:
+
+- **Apply** each finding that improves the plan and fits the user's decisions.
+- **Decline** the rest, and note the reason for step 8.
+- **Questions:** settle one only if the user's request or decisions already answer it, and count it as applied or declined. Add the others to the draft's Open Questions section instead of asking now, since the user reviews the plan in step 8.
+
+Don't review again after applying findings: each pass costs another full read, and the user reviews the result next.
 
 ### 7. Refine prose
 
@@ -136,7 +153,9 @@ Invoke the `refine-prose` skill (`/refine-prose`) on the full plan draft and, in
 
 ### 8. Present the plan
 
-State whether you are in **create mode** (a new issue will be created) or **update mode** (issue #N will be updated in place). Present the finished plan to the user, starting with the attribution callout that the `post-to-github` skill defines, and ask for confirmation before proceeding. With sub-issues, present the parent and every child together and ask once; the user can ask to review them separately.
+State whether you are in **create mode** (a new issue will be created) or **update mode** (issue #N will be updated in place). Present the finished plan to the user, starting with the attribution callout that the `post-to-github` skill defines, and ask for confirmation before proceeding. Show the target repository and each issue's title with it, since both are part of what the user approves. For a new issue, derive the title from the Objective: a concise phrase (under 72 characters) that captures the core action and subject (e.g. "Add rate limiting to the public API"). In update mode, keep the current title unless the change makes it wrong, and point out a new one. With sub-issues, present the parent and every child together and ask once; the user can ask to review them separately.
+
+**Report the review** next to the plan, outside the issue body, even when it finds nothing, so the user can tell whether a manual review is still needed. Say which skill ran, whether it ran in a subagent or inline (and why, if a subagent was expected), and how many findings were applied, declined, or left as questions. Leave `note` and `thought` out of the counts, since they ask for nothing. For example: "Reviewed with `review-plan` in a subagent: 4 findings applied, 1 declined, 0 questions." Then list each declined finding with its reason, so the user can overrule you, and each open question with your recommended answer, so the user can settle it before the issue is written. Say which questions would stop `implement-plan`.
 
 In update mode, also show the exact change-summary comment that will be posted on issue #N, starting with its callout. The issue body and the comment both appear under the user's GitHub account, so the user should approve their exact text, not just the plan's content. Showing them now, callout included, lets step 9 post them without asking again. If the user asks for changes, revise the plan or comment, apply `refine-prose` to the changed text, and present it again.
 
@@ -144,28 +163,27 @@ If the run is unattended and no one can approve, skip the confirmation, draft wi
 
 ### 9. Create or update the GitHub issue
 
-Derive the issue title from the Objective: use a concise phrase (under 72 characters) that captures the core action and subject (e.g. "Add rate limiting to the public API").
-
 Post through the `post-to-github` skill, handing it the text approved in step 8 exactly as shown, so the callout stays defined in one place. Tell it the user already approved and refined the text, so it doesn't ask again. If the run is unattended and the user didn't approve the text, say so, so it uses the unreviewed callout.
 
-**Create mode:** Create a new GitHub issue with the derived title and plan body.
+**Create mode:** Create a new GitHub issue with the title and plan body from step 8.
 
 **Update mode:**
-1. Update the issue title and body with the new plan.
-2. Post the change-summary comment on the issue.
+1. Fetch the title and body again. If either changed since you last fetched them, merge those changes into the plan and return to step 8, so an edit made in the meantime isn't lost. If nobody can approve, stop and report the conflict.
+2. Update the issue title and body with the new plan.
+3. Post the change-summary comment on the issue.
 
 **Sub-issues**: create the parent first, then each child through `post-to-github` with `Part of #<parent>` filled in. Link each child as a native GitHub sub-issue, which needs the child's internal ID rather than its number:
 
 ```
-gh api repos/{owner}/{repo}/issues/<child> --jq .id
-gh api --method POST repos/{owner}/{repo}/issues/<parent>/sub_issues -F sub_issue_id=<id>
+gh api repos/<owner>/<repo>/issues/<child> --jq .id
+gh api --method POST repos/<owner>/<repo>/issues/<parent>/sub_issues -F sub_issue_id=<id>
 ```
 
 Linking through the API leaves the approved parent body unchanged. If a link fails, report the error and which children are unlinked, and don't edit the parent body as a workaround; the children's `Part of #<parent>` lines still connect them.
 
 ### 10. Report back
 
-Share the issue URL (and each child's URL, with sub-issues), state the number of tasks and phases, and call out any open questions or high-risk assumptions that should be resolved early. In update mode, confirm that the change-summary comment was posted.
+Share the issue URL (and each child's URL, with sub-issues), state the number of tasks and phases, and call out any open questions or high-risk assumptions that should be resolved early. In update mode, confirm that the change-summary comment was posted. If the run was unattended, repeat the review report and declined findings from step 8, since the user may read only this message.
 
 ## Examples
 
