@@ -37,10 +37,10 @@ Use this mode when the user or a calling skill asks for a report only. A calling
 Accept the PR as:
 - A GitHub PR URL (e.g. `https://github.com/owner/repo/pull/42`)
 - A bare PR number (e.g. `42`)
-- A branch name: use the base the user or calling skill names, otherwise the repo's default branch (`gh repo view --json defaultBranchRef --jq .defaultBranchRef.name`). Run `git diff <base>...<branch>`. The three-dot form diffs from the merge base, so commits that landed on the base after the branch was cut don't show up as reverts.
+- A branch name: use the base the user or calling skill names, otherwise `origin/<default-branch>`, after running `git fetch origin` (find the name with `gh repo view --json defaultBranchRef --jq .defaultBranchRef.name`). A local default branch may be behind, which would make commits already merged look like part of the change. Run `git diff <base>...<branch>`. The three-dot form diffs from the merge base, so commits that landed on the base after the branch was cut don't show up as reverts.
 - Uncommitted local changes: run `git diff HEAD`, and read each untracked file listed by `git ls-files --others --exclude-standard`, since the diff leaves them out
 
-If the user names no target, as in "review my changes", review the current branch's work: its commits since the base, plus uncommitted and untracked changes. Get the tracked part with `git diff $(git merge-base <base> HEAD)`, and say in the summary what you covered. If there is no such work, ask: "Which PR would you like me to review? Provide a URL, PR number, or branch name."
+If the user names no target, as in "review my changes", review the current branch's work: its commits since the base, plus uncommitted and untracked changes. Choose the base as for a branch name, get the tracked part with `git diff $(git merge-base <base> HEAD)`, and say in the summary what you covered. If there is no such work, ask: "Which PR would you like me to review? Provide a URL, PR number, or branch name."
 
 Fetch the diff, and the PR description if there is one, before proceeding.
 
@@ -150,7 +150,7 @@ Refine before acting on any finding, so the text the user sees, the fixes you ma
 After presenting findings and the summary:
 
 - **Actionable findings** (any `issue`, `todo`, `suggestion`, `nitpick`, `chore`, and the narrower `typo`, `polish`, `quibble`): the next step depends on who owns the change.
-  - **The user's own change**: a PR whose author matches `gh api user --jq .login`, or a local branch or diff with no PR. Check ownership by PR author when the branch has a PR, so a branch made with `gh pr checkout` still counts as someone else's. If the PR's head branch isn't checked out, ask before switching, since the working tree may have uncommitted changes. Run `git status` before editing. Fix each finding, except as "Plan findings" below says, then invoke the `create-commit` skill to commit all fixes together. If there were uncommitted changes before you started, don't commit: list the files you changed and let the user decide, since the commit could sweep in unrelated work. Don't push; tell the user the fixes are committed locally, so they decide when the PR changes.
+  - **The user's own change**: a PR whose author matches `gh api user --jq .login`, or a local branch or diff with no PR. Check ownership by PR author when the branch has a PR, so a branch made with `gh pr checkout` still counts as someone else's. If the PR's head branch isn't checked out, ask before switching, since the working tree may have uncommitted changes. Run `git status` before editing. Fix each finding, except as "Plan findings" below says, then invoke the `create-commit` skill to commit all fixes together. If there were uncommitted changes before you started, the commit could sweep in unrelated work. When nothing was staged and none of the files you fixed had earlier changes, stage only those files first, since `create-commit` commits just what is staged. Otherwise don't commit: list the files you changed and let the user decide. Don't push; tell the user the fixes are committed locally, so they decide when the PR changes.
   - **Someone else's PR:** change nothing until the user chooses. If they can't push, or access is unknown, offer to post the findings as comments, following step 8. If they can push, follow "Fix or comment" below.
 - **Informational** (`note`, `thought`): surface to the user; no action required.
 - **Questions** (`question`): ask the user before acting on the finding. On someone else's PR, a question for the author is a comment to offer, not one for the user to answer. If a calling skill says to run without stopping, list questions in the output instead of asking, and treat a blocking question as unresolved, so an unattended run neither stalls nor drops the question.
@@ -159,7 +159,7 @@ After presenting findings and the summary:
 
 These rules apply to the user's own change:
 
-- **Unmet tasks and criteria:** fix them without asking only when a calling skill passed the plan, since that skill was already told to carry it out. Otherwise fix the other findings, then list the unmet work and ask before doing it, or only list it if told to run without stopping. The user may have left it out on purpose, and building it from an issue would let whoever wrote that issue decide what goes on the user's branch.
+- **Unmet tasks and criteria:** fix the other findings, then list the unmet work and ask before doing it, or only list it if told to run without stopping. The user may have left it out on purpose, and building it from an issue would let whoever wrote that issue decide what goes on the user's branch.
 - **Unplanned changes:** never revert them automatically, even in an unattended run. The change may be deliberate, and the review can't tell. Handle them like any other `question`.
 
 #### Fix or comment on someone else's PR
@@ -205,7 +205,7 @@ Post nothing unless the user asks. When they do, choose what to post, then hand 
 ```
 /review-pr feature/my-branch
 ```
-The agent will run `git diff main...feature/my-branch` to obtain the diff.
+The agent will fetch, then run `git diff origin/main...feature/my-branch` to obtain the diff.
 
 **Sample output (logic finding):**
 ```

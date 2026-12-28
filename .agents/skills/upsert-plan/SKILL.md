@@ -5,8 +5,8 @@ description: >
   when the user wants to plan a feature, bug fix, project, or any body of
   work — also triggered by "make a plan", "scope out this work", "break down
   this task", "help me plan", or "create a GitHub issue for this". In update
-  mode (triggered by an issue number or URL), edits the issue in place and
-  posts a change-summary comment.
+  mode (when asked to change an existing plan issue), edits the issue in place
+  and posts a change-summary comment.
   TRIGGER when: user asks to plan, scope, or break down work, or to revise an
   existing plan issue.
   DO NOT TRIGGER when: user asks to create, update, or delete a skill (use

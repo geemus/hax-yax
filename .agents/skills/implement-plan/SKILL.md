@@ -136,7 +136,7 @@ Run the repository's lint, typecheck, and test commands once against the final p
 3. `Makefile` — prefer `make lint`, `make typecheck`, `make test`
 4. Language defaults — `ruff check . && pytest` (Python), `cargo clippy && cargo test` (Rust), `go vet ./... && go test ./...` (Go), etc.
 
-If none of these are present and no convention is documented, note that in the PR body and go on to the acceptance criteria below.
+If none of these are present and no convention is documented, note that in the PR body and go on to the unverified tasks and criteria below.
 
 **Execution order:** lint → typecheck → tests. Stop at the first failure this plan caused and fix it, since a failing lint run typically masks real type or test errors. After a pre-existing failure, run the remaining commands anyway, so it can't hide a problem this plan caused.
 
@@ -154,9 +154,9 @@ If none of these are present and no convention is documented, note that in the P
 - what was tried
 - the review from step 6, as described under "Report the review" in step 8, with declined findings and open questions
 
-**Acceptance criteria:** check each criterion that the review listed as unverified, since merging the PR closes the plan. Run its command if it is safe and only affects local state, and treat an in-scope failure like any other. List each criterion you couldn't check, such as one that needs a deployed service, as an unchecked item under "Test plan" in the PR body.
+**Unverified tasks and criteria:** check each task and acceptance criterion that the review listed as unverified, since merging the PR closes the plan. If it has a command, run it if it is safe and only affects local state, and treat an in-scope failure like any other. List each one you couldn't check, such as one that needs a deployed service, as an unchecked item under "Test plan" in the PR body.
 
-When all commands pass or only pre-existing failures remain, and the criteria are checked or listed, go to step 8.
+When all commands pass or only pre-existing failures remain, and the unverified tasks and criteria are checked or listed, go to step 8.
 
 ### 8. Push and open a PR linked to the plan issue
 

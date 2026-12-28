@@ -109,7 +109,7 @@ Write a summary, following the Summary section of `format-review`. Assess whethe
 
 ### 5. Recommend next steps
 
-Skip this step for an in-context draft, since step 7 applies the fixes directly, and when another skill called this one, since the caller decides what happens next.
+Skip this step for an in-context draft, since step 7 applies the fixes directly.
 
 For a plan stored as a GitHub issue, add a recommendation, following the Recommendation section of `format-review`. Offer to apply the findings with `upsert-plan` in update mode. If no changes are needed, say the plan is ready to execute.
 
