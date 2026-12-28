@@ -15,7 +15,7 @@ description: >
 license: Apache-2.0
 metadata:
   author: geemus
-  version: "1.12"
+  version: "1.13"
 ---
 
 # Implement Plan
@@ -193,6 +193,12 @@ If the plan issue is in another repository, write `Closes <owner>/<repo>#<plan-i
 Add an `## Open questions` section with the unresolved questions from step 6, if there are any, so reviewers see them. Before creating the PR, apply the `refine-prose` skill to the Summary, Test plan, Review, and Open questions prose. Leave the title format, the `Closes` line, and any code or commands unchanged. The PR appears under the user's account and reviewers read it first.
 
 Create the PR with `gh pr create --base <default-branch> --title "<title>" --body-file -`, passing the refined body on stdin. Report the PR URL and the review to the user.
+
+### 9. Suggest a session review if the process got in the way
+
+Do this in the final message of every run, including one that stops early or updates an existing PR. If the plan or a skill caused a stall, rework, or a guess, say so in one or two sentences and suggest `/review-session`, which finds where the fix belongs. The user may not have watched the run, and the friction is forgotten once the session ends. For example: "The plan didn't say which config file to change, so I guessed and had to redo it. `/review-session` can work out where to fix that."
+
+Otherwise say nothing about it, since a suggestion after every run would soon be ignored. Ordinary work, such as applying review findings or fixing a failing test, doesn't count. Keep this out of the PR body: it is about how the run went, not about the change.
 
 ## Examples
 
