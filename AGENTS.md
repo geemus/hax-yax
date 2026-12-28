@@ -52,3 +52,5 @@ In a git worktree, "repo root" means `git rev-parse --show-toplevel`, not the ma
 ## Environment
 
 Skills that work with issues and PRs need the `gh` CLI, installed and authenticated.
+
+The script bundled with `review-session` needs Python 3 and only its standard library.
