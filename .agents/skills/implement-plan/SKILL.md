@@ -84,7 +84,7 @@ After work starts, stop early only where a step says to (a blocked task, a `crea
 For each remaining task (in dependency-resolved order):
 
 1. State which task you are beginning (e.g. "Starting: Create `.agents/skills/implement-plan/SKILL.md`").
-2. Implement the task using the tools available (Read, Write, Edit, Bash, Glob, Grep, GitHub tools, etc.).
+2. Implement the task using the tools available (Read, Write, Edit, Bash, Glob, Grep, GitHub tools, etc.). Do what the task asks and what it needs to work, such as tests, updated references, or a changelog entry the repository expects, but add nothing else. An extra nobody asked for comes back from `review-pr` as an open question that the user has to settle. If you notice something else worth doing, mention it in the summary at the end of this step instead.
 3. Report completion: "Done: `<task description>`."
 4. If a task cannot be completed (missing dependency, ambiguity, external blocker), stop and ask the user for guidance before continuing.
 
@@ -148,7 +148,7 @@ Push the branch with `git push -u origin <branch>`.
 
 Check whether the branch already has an open PR with `gh pr list --head <branch> --state open --json number,url`. If it does, the push updated it, and `gh pr create` would fail. Skip the rest of this step: report the PR's URL and anything that would have gone in its body, such as open questions or pre-existing failures, and leave its description alone, since the user may have edited it.
 
-Derive the PR title from the plan issue title. Keep it concise (under 70 characters) and imperative (e.g. "Add implement-plan skill to orchestrate plan execution").
+Derive the PR title from the plan issue title. Follow the repository's own title convention first: check AGENTS.md/CLAUDE.md, any PR title check in CI, and the titles of recently merged PRs (`gh pr list --state merged --limit 10 --json title`). Squash merges often use the title as the commit message, so a title in the wrong format ends up in the history. Where the repository sets no convention, keep the title concise (under 70 characters) and imperative (e.g. "Add implement-plan skill to orchestrate plan execution").
 
 Write the PR body, linking back to the plan issue:
 
