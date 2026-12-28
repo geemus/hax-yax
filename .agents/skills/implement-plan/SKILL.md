@@ -15,7 +15,7 @@ description: >
 license: Apache-2.0
 metadata:
   author: geemus
-  version: "1.11"
+  version: "1.12"
 ---
 
 # Implement Plan
@@ -58,7 +58,7 @@ Next, check for commits ahead of the default branch (`git log origin/<default-br
 
 Extract all unchecked checkboxes (`- [ ]`) from the issue body, preserving their order and any phase groupings. Checked tasks (`- [x]`) are already complete; skip them.
 
-If the issue has no task checkboxes, check for sub-issues with `gh api repos/<owner>/<repo>/issues/<N>/sub_issues --jq '.[] | "\(.html_url) \(.title) (\(.state))"'`, where `<owner>/<repo>` is the repository that holds the issue. A parent plan from `upsert-plan` keeps its tasks in its children, so list them and ask which one to implement, then continue from step 1 with that issue's URL, since a child can be in a different repository.
+If the issue has no task checkboxes, check for sub-issues with `gh api repos/<owner>/<repo>/issues/<N>/sub_issues --jq '.[] | "\(.html_url) \(.title) (\(.state))"'`, where `<owner>/<repo>` is the repository that holds the issue. A parent plan from `upsert-plan` keeps its tasks in its children, so list them and ask which one to implement, then continue from step 1 with that issue's URL, since a child can be in a different repository. If it has no sub-issues either, it isn't a structured plan: stop, say so, and offer to turn it into one with `upsert-plan`, rather than inventing tasks.
 
 Respect dependency annotations (e.g. `_(depends on: Task A)_`) to order tasks so every declared dependency comes first. Implement `_(parallel with: Task X)_` tasks sequentially.
 
@@ -100,10 +100,15 @@ If `create-commit` reports nothing to commit, note this. Then go to step 6.
 
 ### 6. Review via review-pr
 
-Invoke the `review-pr` skill on the current branch, and pass it the base from step 2 and the plan as fetched in step 1:
+Review the branch once with the `review-pr` skill in report-only mode, in one subagent: you wrote the change, so you would review it with the same assumptions.
+
+- **Use a new agent that doesn't inherit this conversation**, not a fork, which would carry your assumptions into the review.
+- **Have it load the `review-pr` skill in report-only mode.** Name the copy that belongs with this skill, such as `hax-yax:review-pr` when this one runs as a `hax-yax` plugin skill, since another installed copy may lack that mode.
+- **Pass it** the branch, the base from step 2, and the plan as fetched in step 1. Leave out your own reasoning, so it judges the change as a new reader would:
 
 ```
-/review-pr <current-branch> against origin/<default-branch>
+Load the <review-pr, or hax-yax:review-pr as above> skill and review <current-branch> against origin/<default-branch>
+in report-only mode: change nothing, and return the findings, questions, and summary.
 
 Plan: <issue reference> — <title>
 <full issue body>
@@ -111,7 +116,15 @@ Plan: <issue reference> — <title>
 
 No PR exists yet to link the issue, so without the plan `review-pr` can't tell whether a task was missed. Pass the text rather than asking `review-pr` to fetch the issue, so an edit made since step 1 can't change what the work is checked against.
 
-On the user's own branch, `review-pr` fixes actionable findings, including unmet tasks from the plan you passed, and commits them. This run is unattended: `review-pr` lists its questions instead of asking them. Carry any unresolved questions into the PR body under a `## Open questions` heading so reviewers see them. Then go to step 7.
+Wait for the result before changing anything, so the review and your edits don't overlap. If you can't start a subagent, such as when the tool is missing or your instructions don't allow it, or if the subagent fails, can't load the skill, or returns without completing the review, run `review-pr` inline in report-only mode instead.
+
+Then process the findings yourself, because you know what the user decided:
+
+- **Apply** each finding that is correct and within the plan, including unmet tasks. Commit the fixes together through `create-commit`.
+- **Decline** the rest, and note the reason for step 8.
+- **Questions:** settle one only if the plan or the user already answers it, and count it as applied or declined. This run is unattended, so carry the others to step 8 instead of asking. Never revert an unplanned change because of a question, since it may be deliberate.
+
+Don't review again after applying fixes: each pass costs another full read, and step 7 checks the final state. Then go to step 7.
 
 ### 7. Run lint and tests on final state
 
@@ -123,9 +136,9 @@ Run the repository's lint, typecheck, and test commands once against the final p
 3. `Makefile` — prefer `make lint`, `make typecheck`, `make test`
 4. Language defaults — `ruff check . && pytest` (Python), `cargo clippy && cargo test` (Rust), `go vet ./... && go test ./...` (Go), etc.
 
-If none of these are present and no convention is documented, skip this step and note it in the PR body.
+If none of these are present and no convention is documented, note that in the PR body and go on to the acceptance criteria below.
 
-**Execution order:** lint → typecheck → tests. Stop at the first failure; a failing lint run typically masks real type or test errors.
+**Execution order:** lint → typecheck → tests. Stop at the first failure this plan caused and fix it, since a failing lint run typically masks real type or test errors. After a pre-existing failure, run the remaining commands anyway, so it can't hide a problem this plan caused.
 
 **Fix-and-recommit loop** (capped at **2 fix attempts** after the initial failure):
 1. If a command fails, inspect the output and fix the root cause — do not suppress warnings or disable rules to make them pass.
@@ -133,20 +146,23 @@ If none of these are present and no convention is documented, skip this step and
 3. Re-run the failed command (and any later commands in the order above).
 4. Repeat up to 2 fix attempts before escalating.
 
-**Pre-existing failures:** if a failure is clearly outside the scope of this plan (e.g. a broken test unrelated to the changed files), don't try to fix it. Continue to step 8 and list it in the PR body under "Test plan", so correct work isn't held back by a failure it didn't cause.
+**Pre-existing failures:** if a failure is clearly outside the scope of this plan (e.g. a broken test unrelated to the changed files), don't try to fix it. Run the remaining commands, then list it in the PR body under "Test plan", so correct work isn't held back by a failure it didn't cause.
 
 **Escalation:** if an in-scope failure persists after 2 fix attempts, stop without opening a PR and report to the user:
 - which command failed
 - the relevant error excerpt
 - what was tried
+- the review from step 6, as described under "Report the review" in step 8, with declined findings and open questions
 
-When all commands pass, or the step is skipped or only pre-existing failures remain, go to step 8.
+**Acceptance criteria:** check each criterion that the review listed as unverified, since merging the PR closes the plan. Run its command if it is safe and only affects local state, and treat an in-scope failure like any other. List each criterion you couldn't check, such as one that needs a deployed service, as an unchecked item under "Test plan" in the PR body.
+
+When all commands pass or only pre-existing failures remain, and the criteria are checked or listed, go to step 8.
 
 ### 8. Push and open a PR linked to the plan issue
 
 Push the branch with `git push -u origin <branch>`.
 
-Check whether the branch already has an open PR with `gh pr list --head <branch> --state open --json number,url`. If it does, the push updated it, and `gh pr create` would fail. Skip the rest of this step: report the PR's URL and anything that would have gone in its body, such as open questions or pre-existing failures, and leave its description alone, since the user may have edited it.
+Check whether the branch already has an open PR with `gh pr list --head <branch> --state open --json number,url`. If it does, the push updated it, and `gh pr create` would fail. Skip the rest of this step: report the PR's URL and anything that would have gone in its body, such as the review report, declined findings, open questions, or pre-existing failures, and leave its description alone, since the user may have edited it.
 
 Derive the PR title from the plan issue title. Follow the repository's own title convention first: check AGENTS.md/CLAUDE.md, any PR title check in CI, and the titles of recently merged PRs (`gh pr list --state merged --limit 10 --json title`). Squash merges often use the title as the commit message, so a title in the wrong format ends up in the history. Where the repository sets no convention, keep the title concise (under 70 characters) and imperative (e.g. "Add implement-plan skill to orchestrate plan execution").
 
@@ -161,13 +177,18 @@ Closes #<plan-issue-number>
 
 ## Test plan
 <bulleted checklist of how to verify the changes>
+
+## Review
+<review report, then each declined finding with its reason>
 ```
+
+**Report the review** in this section and in your final message, even when it finds nothing, so the user can tell whether a manual review is still needed. Say which skill ran, whether it ran in a subagent or inline (and why, if a subagent was expected), and how many findings were applied, declined, or left as questions. Leave `note` and `thought` out of the counts, since they ask for nothing. For example: "Reviewed with `review-pr` in a subagent: 4 findings applied, 1 declined, 0 questions."
 
 If the plan issue is in another repository, write `Closes <owner>/<repo>#<plan-issue-number>` instead, since merging with a bare `#N` could close an unrelated issue.
 
-Add the `## Open questions` section from step 6 when there are any. Before creating the PR, apply the `refine-prose` skill to the Summary, Test plan, and Open questions prose. Leave the title format, the `Closes` line, and any code or commands unchanged. The PR appears under the user's account and reviewers read it first.
+Add an `## Open questions` section with the unresolved questions from step 6, if there are any, so reviewers see them. Before creating the PR, apply the `refine-prose` skill to the Summary, Test plan, Review, and Open questions prose. Leave the title format, the `Closes` line, and any code or commands unchanged. The PR appears under the user's account and reviewers read it first.
 
-Create the PR with `gh pr create --base <default-branch> --title "<title>" --body-file -`, passing the refined body on stdin. Report the PR URL to the user.
+Create the PR with `gh pr create --base <default-branch> --title "<title>" --body-file -`, passing the refined body on stdin. Report the PR URL and the review to the user.
 
 ## Examples
 
@@ -227,13 +248,14 @@ Should I go ahead on that basis?
 
 **Sample blocking-finding fix:**
 ```
-review-pr found 1 blocking issue:
+review-pr, run in a subagent, reported 1 finding:
   issue (blocking): `SKILL.md` frontmatter is missing the required `name` field
 
-Fixing automatically…
+Applying it…
 [edits file]
 Committing fix via create-commit…
 [commits]
+Reviewed with `review-pr` in a subagent: 1 finding applied, 0 declined, 0 questions.
 Proceeding to step 7 (lint and tests on final state).
 ```
 
@@ -266,7 +288,7 @@ Step 2 — on `main`; fetched, then created and switched to `claude/implement-pl
 Step 3 — 4 unchecked tasks listed; no problems found, so started immediately
 Step 4 — [task 1 done] [task 2 done] [task 3 done] [task 4 done]
 Step 5 — /create-commit
-Step 6 — /review-pr claude/implement-plan-126 against origin/main (no blocking findings)
+Step 6 — review-pr in a subagent, claude/implement-plan-126 against origin/main (0 findings)
 Step 7 — lint + typecheck + tests on final state (all pass)
 Step 8 — pushed `claude/implement-plan-126`; opened PR
 ```
