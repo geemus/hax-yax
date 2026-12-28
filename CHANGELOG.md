@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/); versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased] — 2026-12-28
+
+### Changed
+
+- `review-pr` v1.18: check a change against the plan it implements, so a review catches missing tasks and unplanned changes as well as code problems. It uses the plan a calling skill or the user supplies, and otherwise reads the issues the PR closes. Before, it saw only the PR description or commit messages, which can't show what was left out. Unplanned changes are reported as questions and never reverted automatically. Unmet work is fixed without asking only when a calling skill passed the plan, since issue text may come from someone else. Tasks the diff can't confirm are listed as unverified. Without a plan, reviews work as before.
+- `implement-plan` v1.10: pass the plan text fetched at the start of the run to `review-pr`, since no PR exists yet to link the issue. An issue edited during the run doesn't change what the work is checked against.
+
 ## [Unreleased] — 2026-12-27
 
 ### Changed
