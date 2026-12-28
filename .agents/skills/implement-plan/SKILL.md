@@ -40,6 +40,8 @@ Fetch the plan with `gh issue view <N> --json number,title,body,state,author` (a
 
 If the issue is in another repository, refer to it as `<owner>/<repo>#<N>` in everything you write, including messages to the user, the review in step 6, and the PR. A bare `#N` means an issue in the current repository, so it would point to an unrelated one.
 
+If the issue has no task checkboxes, check for sub-issues with `gh api repos/<owner>/<repo>/issues/<N>/sub_issues --jq '.[] | "\(.html_url) \(.title) (\(.state))"'`, where `<owner>/<repo>` is the repository that holds the issue. A parent plan from `upsert-plan` keeps its tasks in its children, so list them and ask which one to implement, then continue from step 1 with that issue's URL, since a child can be in a different repository. Settle this before step 2, so the branch is named after the issue you implement. If it has no sub-issues either, it isn't a structured plan: stop, say so, and offer to turn it into one with `upsert-plan`, rather than inventing tasks.
+
 ### 2. Prepare a feature branch
 
 Run `git fetch origin` first, so the branch choice below doesn't rely on outdated code or miss a branch that an earlier run pushed from elsewhere. Then find the default branch with `gh repo view --json defaultBranchRef --jq .defaultBranchRef.name`.
@@ -60,8 +62,6 @@ Next, check for commits ahead of the default branch (`git log origin/<default-br
 
 Extract all unchecked checkboxes (`- [ ]`) from the issue body, preserving their order and any phase groupings. Checked tasks (`- [x]`) are already complete; skip them.
 
-If the issue has no task checkboxes, check for sub-issues with `gh api repos/<owner>/<repo>/issues/<N>/sub_issues --jq '.[] | "\(.html_url) \(.title) (\(.state))"'`, where `<owner>/<repo>` is the repository that holds the issue. A parent plan from `upsert-plan` keeps its tasks in its children, so list them and ask which one to implement, then continue from step 1 with that issue's URL, since a child can be in a different repository. If it has no sub-issues either, it isn't a structured plan: stop, say so, and offer to turn it into one with `upsert-plan`, rather than inventing tasks.
-
 Respect dependency annotations (e.g. `_(depends on: Task A)_`) to order tasks so every declared dependency comes first. A dependency on a phase, such as `_(depends on: Phase 1)_`, means every task in that phase. Implement `_(parallel with: Task X)_` tasks sequentially.
 
 Show the user the task list:
@@ -75,11 +75,11 @@ Stop and ask before starting only if something is wrong that would make the run 
 - The plan contradicts itself, or leaves open a decision that changes what to build.
 - The plan's author can't write to the repository this run will change. When the issue is in another repository, access there doesn't count: anyone can create a repository and file a plan in it. Authors can edit their own issues at any time, so the text may have changed since the user read it, and this run would act on it unseen. Skip this check when the author is the user (`gh api user --jq .login`). Otherwise run `gh api repos/{owner}/{repo}/collaborators/<author>/permission --jq .permission` as written, since `gh` fills in the current repository, and stop unless it returns `admin` or `write`. If the command fails, treat access as unknown and stop. Name the author when you ask, show the full issue body as fetched, and point out anything in it that looks out of place, so the user approves the whole text and not only the tasks. Once they approve, work from that text and don't fetch the issue again, since a later edit would bring in something they never saw.
 
-Name every problem you found in one message, with a recommended way forward for each, so one reply is enough to start the run. For a minor uncertainty, choose the sensible option, say so, and keep going.
+Name every problem you found in one message, with a recommended way forward for each, so one reply is enough to start the run. If nobody can answer, report the problems and end the run without implementing anything. For a minor uncertainty, choose the sensible option, say so, and keep going.
 
 Otherwise, start step 4 in the same turn, without asking for confirmation. If every task is already done (step 2), go to step 5 instead, so an interrupted run can still finish. Invoking this skill is the approval: from here through step 8, it implements, commits, reviews, validates, pushes, and opens the PR. The user may have moved on to other work, so an unneeded question leaves the run idle until they notice.
 
-After work starts, stop early only where a step says to (a blocked task, a `create-commit` confirmation, a branch with no commits in step 5, a validation escalation, or a failed push or `gh pr create` in step 8).
+After work starts, stop early only where a step says to (a blocked task, a `create-commit` confirmation, a commit that a hook still rejects, a branch with no commits in step 5, a validation escalation, or a failed push or `gh pr create` in step 8).
 
 ### 4. Implement each task in order
 
@@ -88,7 +88,7 @@ For each remaining task (in dependency-resolved order):
 1. State which task you are beginning (e.g. "Starting: Create `.agents/skills/implement-plan/SKILL.md`").
 2. Implement the task using the tools available (Read, Write, Edit, Bash, Glob, Grep, GitHub tools, etc.). Do what the task asks and what it needs to work, such as tests, updated references, or a changelog entry the repository expects, but add nothing else. An extra nobody asked for comes back from `review-pr` as an open question that the user has to settle. If you notice something else worth doing, mention it in the summary at the end of this step instead.
 3. Report completion: "Done: `<task description>`."
-4. If a task cannot be completed (missing dependency, ambiguity, external blocker), stop and ask the user for guidance before continuing. If they skip it, leave it and any task that can't work without it undone, and carry on with the rest; step 8 lists what is undone.
+4. If a task cannot be completed (missing dependency, ambiguity, external blocker), stop and ask the user for guidance before continuing. If they skip it, leave it and any task that can't work without it undone, and carry on with the rest; step 8 lists what is undone. If nobody can answer, treat the task as skipped, so the finished work still gets committed and reviewed.
 
 Don't run repo-wide lint, tests, or typecheck between tasks; step 7 runs them once on the final state, since only that state ships. Running a command to confirm a task's own output (such as a generator the task requires) is fine.
 
@@ -97,6 +97,8 @@ After all tasks are implemented, write a brief summary of what was done. Then go
 ### 5. Commit via create-commit
 
 Invoke the `create-commit` skill (`/create-commit`). It may pause on its own: it asks the user before committing when it blocks a file as a suspected secret, and before staging when the untracked files are ambiguous. Wait for that answer rather than overriding it.
+
+If a hook rejects the commit, here or in a later step, and `create-commit` can't resolve it, treat it like a failed command in step 7: fix the cause, stage the fixed files along with those already staged, and invoke `create-commit` again, up to 2 attempts. If the hook still rejects it, or the failure is pre-existing, stop and report the hook output, since bypassing a hook skips a check the repository relies on.
 
 Then run `git status --short`. When something was already staged, `create-commit` commits only that, so a task that used `git mv` can lose its content edits. Commit any remaining plan work through `create-commit` again, and say why you left anything else.
 

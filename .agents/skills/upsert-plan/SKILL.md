@@ -116,7 +116,9 @@ Apply steps 5–7 to the parent and every child.
 
 ### 5. Simplify the plan
 
-Before simplifying, make sure no task needed for the objective is missing. Then challenge the scope. Ask: is there a simpler way to achieve the same objective? Make changes silently before presenting.
+Before simplifying, make sure no task needed for the objective is missing. Then challenge the scope. Ask: is there a simpler way to achieve the same objective? Make the changes without asking, since the user reviews the result in step 8. Keep anything the user explicitly asked for; if you think it should wait, say so in step 8 instead of moving it.
+
+**Update mode:** simplify only what the requested change adds or affects, since the user already accepted the rest and an unasked rewrite would be easy to miss. In step 6, apply findings within the same limit, and list the others in step 8 as suggestions.
 
 - Move any task that fits the Future Work definition in step 4 into that section, not Open Questions. Do not ask the user first: step 8 presents the full plan, and the user can pull any item back from Future Work there.
 - Collapse phases that have no meaningful dependency boundary between them.
