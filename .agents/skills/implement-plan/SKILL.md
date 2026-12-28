@@ -104,7 +104,7 @@ Review the branch once with the `review-pr` skill in report-only mode, in one su
 
 - **Use a new agent that doesn't inherit this conversation**, not a fork, which would carry your assumptions into the review.
 - **Have it load the `review-pr` skill in report-only mode.** Name the copy that belongs with this skill, such as `hax-yax:review-pr` when this one runs as a `hax-yax` plugin skill, since another installed copy may lack that mode.
-- **Pass it** the branch, the base from step 2, and the plan as fetched in step 1. Leave out your own reasoning, so it judges the change as a new reader would:
+- **Pass it** the branch, the base from step 2, the plan as fetched in step 1, and any decisions the user made during this run that change the plan, so it doesn't report approved changes as problems. Leave out your own reasoning, so it judges the change as a new reader would:
 
 ```
 Load the <review-pr, or hax-yax:review-pr as above> skill and review <current-branch> against origin/<default-branch>
@@ -112,6 +112,8 @@ in report-only mode: change nothing, and return the findings, questions, and sum
 
 Plan: <issue reference> — <title>
 <full issue body>
+
+Decisions the user made since: <list, or "none">
 ```
 
 No PR exists yet to link the issue, so without the plan `review-pr` can't tell whether a task was missed. Pass the text rather than asking `review-pr` to fetch the issue, so an edit made since step 1 can't change what the work is checked against.
@@ -143,8 +145,8 @@ If none of these are present and no convention is documented, note that in the P
 **Fix-and-recommit loop** (capped at **2 fix attempts** after the initial failure):
 1. If a command fails, inspect the output and fix the root cause — do not suppress warnings or disable rules to make them pass.
 2. Invoke `create-commit` to commit the fix.
-3. Re-run the failed command (and any later commands in the order above).
-4. Repeat up to 2 fix attempts before escalating.
+3. Re-run the failed command, then continue in the order above.
+4. Allow up to 2 fix attempts for each failing command or criterion before escalating.
 
 **Pre-existing failures:** if a failure is clearly outside the scope of this plan (e.g. a broken test unrelated to the changed files), don't try to fix it. Run the remaining commands, then list it in the PR body under "Test plan", so correct work isn't held back by a failure it didn't cause.
 
@@ -156,7 +158,9 @@ If none of these are present and no convention is documented, note that in the P
 
 **Unverified tasks and criteria:** check each task and acceptance criterion that the review listed as unverified, since merging the PR closes the plan. If it has a command, run it if it is safe and only affects local state, and treat an in-scope failure like any other. List each one you couldn't check, such as one that needs a deployed service, as an unchecked item under "Test plan" in the PR body.
 
-When all commands pass or only pre-existing failures remain, and the unverified tasks and criteria are checked or listed, go to step 8.
+**Late fixes:** if you committed a fix after a command last passed, including a fix for an unverified task or criterion, run that command again before step 8, since a later fix can break an earlier check. A failure here counts toward that command's 2 attempts.
+
+When all commands pass on the final state or only pre-existing failures remain, and the unverified tasks and criteria are checked or listed, go to step 8.
 
 ### 8. Push and open a PR linked to the plan issue
 

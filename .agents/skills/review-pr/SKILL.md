@@ -37,14 +37,20 @@ Use this mode when the user or a calling skill asks for a report only. A calling
 Accept the PR as:
 - A GitHub PR URL (e.g. `https://github.com/owner/repo/pull/42`)
 - A bare PR number (e.g. `42`)
-- A branch name: use the base the user or calling skill names, otherwise `origin/<default-branch>`, after running `git fetch origin` (find the name with `gh repo view --json defaultBranchRef --jq .defaultBranchRef.name`). A local default branch may be behind, which would make commits already merged look like part of the change. Run `git diff <base>...<branch>`. The three-dot form diffs from the merge base, so commits that landed on the base after the branch was cut don't show up as reverts.
+- A branch name: run `git diff <base>...<branch>`, choosing both as described below. The three-dot form diffs from the merge base, so commits that landed on the base after the branch was cut don't show up as reverts.
 - Uncommitted local changes: run `git diff HEAD`, and read each untracked file listed by `git ls-files --others --exclude-standard`, since the diff leaves them out
 
-If the user names no target, as in "review my changes", review the current branch's work: its commits since the base, plus uncommitted and untracked changes. Choose the base as for a branch name, get the tracked part with `git diff $(git merge-base <base> HEAD)`, and say in the summary what you covered. If there is no such work, ask: "Which PR would you like me to review? Provide a URL, PR number, or branch name."
+If the user names no target, as in "review my changes", review the current branch's work: its commits since the base, plus uncommitted and untracked changes. Choose the base as described below, get the tracked part with `git diff $(git merge-base <base> HEAD)`, and say in the summary what you covered. If there is no such work, ask: "Which PR would you like me to review? Provide a URL, PR number, or branch name."
+
+For a branch, or when no target is named, choose what to compare:
+
+- **Remote:** `<remote>` is the one that points to the base repo: usually `origin`, but often `upstream` in a clone of a fork (check `git remote -v`). Run `git fetch <remote>` first, and fetch the branch's own remote too if it differs, since outdated refs can make commits already merged look like part of the change.
+- **Base:** use the base the user or calling skill names. Otherwise use `<remote>/<baseRefName>` if the branch has an open PR (`gh pr view <branch> --json state,baseRefName`), since a stacked PR compared with the default branch would include its parent's commits. Otherwise use `<remote>/<default-branch>` (`gh repo view --json defaultBranchRef --jq .defaultBranchRef.name`).
+- **Branch:** if it exists only on a remote, use its remote-tracking name, such as `origin/<branch>`, here and below. If the local and remote copies differ, review the local one for the user's own branch and the remote one otherwise, and say which in the summary.
 
 Fetch the diff, and the PR description if there is one, before proceeding.
 
-When you read a file for context, read it as it is at the change's head, since the working tree may hold another version. If that commit isn't checked out, use `git show <branch>:<path>` for a branch. For a PR in the current repo, run `git fetch origin pull/<N>/head`, then `git show FETCH_HEAD:<path>`. For a PR in another repo, use `gh api "repos/<owner>/<repo>/contents/<path>?ref=refs/pull/<N>/head" -H "Accept: application/vnd.github.raw"`.
+When you read a file for context, read it as it is at the change's head, since the working tree may hold another version. If that commit isn't checked out, use `git show <branch>:<path>` for a branch. For a PR in the current repo, run `git fetch <remote> pull/<N>/head`, then `git show FETCH_HEAD:<path>`. For a PR in another repo, use `gh api "repos/<owner>/<repo>/contents/<path>?ref=refs/pull/<N>/head" -H "Accept: application/vnd.github.raw"`.
 
 For someone else's PR (ownership is defined in step 7), also find out whether the user can push to its branch, so they can choose between fixing and commenting without having to ask:
 
