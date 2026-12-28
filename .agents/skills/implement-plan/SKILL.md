@@ -37,6 +37,8 @@ If no plan is specified, ask: "Which plan issue should I implement? Provide an i
 
 Fetch the plan with `gh issue view <N> --json number,title,body,state,author` (add `--repo owner/repo` when given a URL). If the issue cannot be fetched, report the error and stop.
 
+If the issue is in another repository, refer to it as `<owner>/<repo>#<N>` in everything you write, including messages to the user, the review in step 6, and the PR. A bare `#N` means an issue in the current repository, so it would point to an unrelated one.
+
 ### 2. Prepare a feature branch
 
 Run `git fetch origin` first, so the branch choice below doesn't rely on outdated code or miss a branch that an earlier run pushed from elsewhere. Then find the default branch with `gh repo view --json defaultBranchRef --jq .defaultBranchRef.name`.
@@ -46,7 +48,9 @@ If the current branch isn't the default branch, stay on it: the user may have pr
 - **If it exists locally or on `origin`**, an earlier run left it, so reuse it with `git switch claude/implement-plan-<N>`. If the local copy is behind the one on `origin`, run `git merge --ff-only origin/claude/implement-plan-<N>`. If the two have diverged, stop and ask, since the push in step 8 would be rejected.
 - **Otherwise**, create it with `git switch --no-track -c claude/implement-plan-<N> origin/<default-branch>`. The local default branch may be behind, and building on it would mean building on old code. If it has commits that `origin` lacks, they stay behind on it, so mention them in step 3.
 
-If uncommitted changes block the switch, stop and ask rather than stashing or discarding them. Use the resulting branch for every commit that follows, and pass `origin/<default-branch>` to `review-pr` as the base. Without a feature branch, commits land on the default branch, `review-pr` compares it against itself and reviews nothing, and there is no branch to open the PR from.
+Whether you switched to `claude/implement-plan-<N>` or were already on it, check whether it has commits of its own (`git log origin/<default-branch>..HEAD`). If it has none, run `git merge --ff-only origin/<default-branch>`. A run that stopped before its first commit leaves such a branch behind, and it would otherwise stay on old code. Leave a branch with another name where it is, since the user chose its starting point.
+
+If uncommitted changes block the switch or a fast-forward, stop and ask rather than stashing or discarding them. Use the resulting branch for every commit that follows, and pass `origin/<default-branch>` to `review-pr` as the base. Without a feature branch, commits land on the default branch, `review-pr` compares it against itself and reviews nothing, and there is no branch to open the PR from.
 
 Next, check for commits ahead of the default branch (`git log origin/<default-branch>..HEAD`) and uncommitted changes (`git status`). Compare against `origin/` because a local default branch that is behind makes commits already merged upstream look like part of this branch. If there are commits or uncommitted changes, this is likely a re-run. Uncommitted changes count because step 5 is the first commit, so a run interrupted during step 4 leaves all its work uncommitted. Compare the commits, their diff, and the uncommitted changes, including untracked files, against the unchecked tasks, and treat a task as done only when they clearly contain its whole change. If a task looks partly done, finish it. Step 3 lists which tasks you treated as done, so the user can correct you.
 
@@ -59,7 +63,7 @@ If the issue has no task checkboxes, check for sub-issues with `gh api repos/<ow
 Respect dependency annotations (e.g. `_(depends on: Task A)_`) to order tasks so every declared dependency comes first. Implement `_(parallel with: Task X)_` tasks sequentially.
 
 Show the user the task list:
-- State the plan issue number and title
+- State the plan issue reference and title
 - List all unchecked tasks grouped by phase (if phases exist), marking any already done (step 2)
 
 Stop and ask before starting only if something is wrong that would make the run build the wrong thing or include work that isn't part of the plan. For example:
@@ -67,7 +71,7 @@ Stop and ask before starting only if something is wrong that would make the run 
 - The issue is closed, or every task in it is already checked.
 - The working tree has uncommitted changes, or the branch has commits, that don't belong to this plan. Both would end up in its PR.
 - The plan contradicts itself, or leaves open a decision that changes what to build.
-- The plan's author can't write to the repository this run will change. When the issue is in another repository, access there doesn't count: anyone can create a repository and file a plan in it. Authors can edit their own issues at any time, so the text may have changed since the user read it, and this run would act on it unseen. Skip this check when the author is the user (`gh api user --jq .login`). Otherwise run `gh api repos/{owner}/{repo}/collaborators/<author>/permission --jq .permission` as written, since `gh` fills in the current repository, and stop unless it returns `admin` or `write`. If the command fails, treat access as unknown and stop. Name the author when you ask, and point out any task that looks out of place.
+- The plan's author can't write to the repository this run will change. When the issue is in another repository, access there doesn't count: anyone can create a repository and file a plan in it. Authors can edit their own issues at any time, so the text may have changed since the user read it, and this run would act on it unseen. Skip this check when the author is the user (`gh api user --jq .login`). Otherwise run `gh api repos/{owner}/{repo}/collaborators/<author>/permission --jq .permission` as written, since `gh` fills in the current repository, and stop unless it returns `admin` or `write`. If the command fails, treat access as unknown and stop. Name the author when you ask, show the full issue body as fetched, and point out anything in it that looks out of place, so the user approves the whole text and not only the tasks. Once they approve, work from that text and don't fetch the issue again, since a later edit would bring in something they never saw.
 
 Name every problem you found in one message, with a recommended way forward for each, so one reply is enough to start the run. For a minor uncertainty, choose the sensible option, say so, and keep going.
 
@@ -101,7 +105,7 @@ Invoke the `review-pr` skill on the current branch, and pass it the base from st
 ```
 /review-pr <current-branch> against origin/<default-branch>
 
-Plan: #<N> — <title>
+Plan: <issue reference> — <title>
 <full issue body>
 ```
 
@@ -159,7 +163,7 @@ Closes #<plan-issue-number>
 <bulleted checklist of how to verify the changes>
 ```
 
-If the plan issue is in another repository, write `Closes <owner>/<repo>#<plan-issue-number>` instead. A bare `#N` refers to the PR's own repository, so merging could close an unrelated issue there.
+If the plan issue is in another repository, write `Closes <owner>/<repo>#<plan-issue-number>` instead, since merging with a bare `#N` could close an unrelated issue.
 
 Add the `## Open questions` section from step 6 when there are any. Before creating the PR, apply the `refine-prose` skill to the Summary, Test plan, and Open questions prose. Leave the title format, the `Closes` line, and any code or commands unchanged. The PR appears under the user's account and reviewers read it first.
 
