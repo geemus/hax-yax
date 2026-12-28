@@ -15,7 +15,7 @@ description: >
 license: Apache-2.0
 metadata:
   author: geemus
-  version: "1.19"
+  version: "1.20"
 ---
 
 # Review PR
@@ -75,7 +75,7 @@ If there is no PR, use the commit messages (`git log <base>..<branch>`) as the s
 Then look for the plan behind the change. A description says what the author did, while a plan says what was agreed, so only the plan can show that something is missing. Use the first of these that applies, alongside the description or commit messages:
 
 1. **A plan the user or a calling skill supplies.** Use supplied text as given and don't fetch the issue again, since it may have been edited after the work started. If you get only a reference, such as `#12`, fetch that issue.
-2. **The issues the PR closes**, if there is a PR. For a branch, check whether it has one with `gh pr view <branch>`; an answer that none exists is not a failed lookup. List the issues with `gh pr view <PR> --json closingIssuesReferences --jq '.closingIssuesReferences[].url'`, read each with `gh issue view <url> --json number,title,body`, and use every one that has tasks or acceptance criteria. An issue without either, such as a bug report, is background rather than a plan.
+2. **The issues the PR closes, and any plan on a `Part of` line in its description**, if there is a PR. For a branch, check whether it has one with `gh pr view <branch>`; an answer that none exists is not a failed lookup. List the issues with `gh pr view <PR> --json closingIssuesReferences --jq '.closingIssuesReferences[].url'`, add each issue named on a `Part of` line, which that list leaves out, read each with `gh issue view <url> --json number,title,body`, and use every one that has tasks or acceptance criteria. An issue without either, such as a bug report, is background rather than a plan.
 
 If neither gives a plan, continue without one. If a lookup fails, continue too, but say so in the summary, so a failed lookup isn't mistaken for a change with no plan.
 
@@ -89,7 +89,8 @@ Work through every dimension in order. For each, read the relevant changed files
 
 Skip this dimension when step 2 found no plan. Otherwise compare the diff with the plan in both directions:
 
-- **Unmet:** is there an unchecked task or an acceptance criterion that the change should satisfy but doesn't? Report each as an `issue` or `todo` that names the task or criterion. Skip tasks already checked in the plan, since they were finished before this change and won't appear in the diff.
+- **Unmet:** is there an unchecked task or an acceptance criterion that the change should satisfy but doesn't? Report each as an `issue` or `todo` that names the task or criterion. When a PR says it is `Part of` a plan, don't report the tasks its description lists as undone, since it leaves them for later on purpose.
+- **Checked tasks:** skip them when a calling skill supplied the plan, since they were finished before this change and won't appear in the diff. Otherwise, report a checked task as a `question` when neither the diff nor the code at the change's head contains its work, since someone may have checked the box too early.
 - **Unverified:** is there a task or criterion that the diff can't confirm, such as one that needs a live run or a manual check? List it in the summary as unverified instead of reporting a finding. Calling it unmet would claim a failure you haven't seen.
 - **Unplanned:** does the diff change behavior, scope, or rules beyond what the plan asks for? Report each as a `question` asking whether to keep it, even if the PR description mentions it, since disclosing a change doesn't mean it was agreed. Leave out work the plan implies, such as tests, changelog entries, version bumps, and updated references.
 
@@ -131,7 +132,7 @@ Skip this dimension when step 2 found no plan. Otherwise compare the diff with t
 - Do changes affect repo structure, skills, tooling, or conventions documented in agent instruction files (AGENTS.md, CLAUDE.md)?
 - Were agent instruction files updated to reflect those changes?
 - Are new skills, tools, or conventions introduced without corresponding updates to agent guidance?
-- If the PR modifies AGENTS.md or CLAUDE.md directly, apply the `review-agents-md` skill to evaluate those changes.
+- If the PR modifies AGENTS.md or CLAUDE.md directly, apply the `review-agents-md` skill to the file as it is at the change's head, and keep only findings about text the PR changed or made wrong. The rest isn't this author's to fix.
 
 ### 4. Format all feedback with format-review
 
@@ -153,19 +154,29 @@ Refine before acting on any finding, so the text the user sees, the fixes you ma
 
 ### 7. Process findings
 
+**When nobody can answer**, such as in an unattended run, don't ask any of the questions below. List the questions, the unmet work, and any proposed split in the output, treat a blocking question as unresolved, make no change that needs an answer first, and push nothing.
+
 After presenting findings and the summary:
 
 - **Actionable findings** (any `issue`, `todo`, `suggestion`, `nitpick`, `chore`, and the narrower `typo`, `polish`, `quibble`): the next step depends on who owns the change.
-  - **The user's own change**: a PR whose author matches `gh api user --jq .login`, or a local branch or diff with no PR. Check ownership by PR author when the branch has a PR, so a branch made with `gh pr checkout` still counts as someone else's. If the PR's head branch isn't checked out, ask before switching, since the working tree may have uncommitted changes. Run `git status` before editing. Fix each finding, except as "Plan findings" below says, then invoke the `create-commit` skill to commit all fixes together. If there were uncommitted changes before you started, the commit could sweep in unrelated work. When nothing was staged and none of the files you fixed had earlier changes, stage only those files first, since `create-commit` commits just what is staged. Otherwise don't commit: list the files you changed and let the user decide. Don't push; tell the user the fixes are committed locally, so they decide when the PR changes.
+  - **The user's own change**: a PR whose author matches `gh api user --jq .login`, or a local branch or diff with no PR. Check ownership by PR author when the branch has a PR, so a branch made with `gh pr checkout` still counts as someone else's. See "Before editing" below for when to ask first. Run `git status` before editing. Fix each finding, except as "Plan findings" below says, then invoke the `create-commit` skill to commit all fixes together. If there were uncommitted changes before you started, the commit could sweep in unrelated work. When nothing was staged and none of the files you fixed had earlier changes, stage only those files first, since `create-commit` commits just what is staged. Otherwise don't commit: list the files you changed and let the user decide. Don't push; tell the user the fixes are committed locally, so they decide when the PR changes.
   - **Someone else's PR:** change nothing until the user chooses. If they can't push, or access is unknown, offer to post the findings as comments, following step 8. If they can push, follow "Fix or comment" below.
 - **Informational** (`note`, `thought`): surface to the user; no action required.
-- **Questions** (`question`): ask the user before acting on the finding. On someone else's PR, a question for the author is a comment to offer, not one for the user to answer. If a calling skill says to run without stopping, list questions in the output instead of asking, and treat a blocking question as unresolved, so an unattended run neither stalls nor drops the question.
+- **Questions** (`question`): ask the user before acting on the finding. On someone else's PR, a question for the author is a comment to offer, not one for the user to answer.
+
+#### Before editing
+
+These rules apply to the user's own change. Ask before continuing when:
+
+- **The reviewed branch isn't checked out**, with or without a PR, since switching could disturb uncommitted changes in the working tree.
+- **The local branch lacks commits you reviewed**, such as ones that are only on the remote. Fixes would be made on older code and could conflict with what you reviewed.
+- **The branch has no PR, has commits, and none are by the user** (compare `git log <base>..<branch> --format=%ae` with `git config user.email`), since it is probably someone else's work. Don't offer PR comments, since there is no PR to post them on. A branch with only uncommitted changes is the user's own.
 
 #### Plan findings
 
 These rules apply to the user's own change:
 
-- **Unmet tasks and criteria:** fix the other findings, then list the unmet work and ask before doing it, or only list it if told to run without stopping. The user may have left it out on purpose, and building it from an issue would let whoever wrote that issue decide what goes on the user's branch.
+- **Unmet tasks and criteria:** fix the other findings, then list the unmet work and ask before doing it. The user may have left it out on purpose, and building it from an issue would let whoever wrote that issue decide what goes on the user's branch.
 - **Unplanned changes:** never revert them automatically, even in an unattended run. The change may be deliberate, and the review can't tell. Handle them like any other `question`.
 
 #### Fix or comment on someone else's PR
@@ -177,12 +188,12 @@ Commenting is the default. When the user can push, a small fix is often faster t
 
 Present the split by finding letter with the exact change for each proposed fix, recommend an option, and ask which the user wants: push the fixes and comment on the rest, comment on everything, or a different split. If every finding belongs under Comment, say so and offer comments only.
 
-If a calling skill says to run without stopping, list the split in the output and push nothing.
+For a PR from a fork, also get approval in the same message to run the tests and any git hooks that come from its files, such as hooks in `.husky/`, because checking out, committing, or pushing can trigger hooks, and both run the author's code on the user's machine. Name the test command and the hooks. If the user declines, offer comments instead.
 
 When the user chooses to push fixes:
 
 1. Check out the PR in a separate worktree (`gh pr checkout <PR> --worktree <temporary-path>`), so the user's working tree stays untouched, and run the steps below inside it. This needs a local clone of the base repo; if the current directory isn't one, clone it to a temporary path first. If `gh` lacks that flag, ask before switching branches.
-2. Make only the chosen fixes, run the project's relevant tests, and commit via `create-commit`. Tests run the author's code on the user's machine, so for a PR from a fork, name the test command and get the user's approval first.
+2. Make only the chosen fixes, run the project's relevant tests, and commit via `create-commit`.
 3. If the diff differs from what the user approved, or a test fails because of it, show them and ask again before pushing. The commits land on another person's branch under the user's name.
 4. Push to the PR's head repository and branch by name (`git push <head-repo-url> HEAD:<headRefName>`), since the local branch name may differ. Never force-push: if the push is rejected, fetch and reapply the fixes on the new head, or report the failure and offer comments.
 5. Remove the worktree once the push succeeds. Then follow step 8 for the remaining findings, and offer a brief general comment saying what was pushed and why, so the author isn't surprised by it.
@@ -202,16 +213,23 @@ Post nothing unless the user asks. When they do, choose what to post, then hand 
 /review-pr 42
 ```
 
-**Invocation with URL:**
-```
-/review-pr https://github.com/owner/repo/pull/42
-```
-
 **Invocation with branch name:**
 ```
 /review-pr feature/my-branch
 ```
 The agent will fetch, then run `git diff origin/main...feature/my-branch` to obtain the diff.
+
+**Invocation with no target:**
+```
+/review-pr
+```
+The agent will review the current branch's commits since its base, plus uncommitted and untracked changes.
+
+**Invocation in report-only mode:**
+```
+/review-pr feature/my-branch, report only
+```
+The agent will return the findings, questions, and summary, and change nothing.
 
 **Sample output (logic finding):**
 ```
@@ -220,19 +238,6 @@ issue (blocking): `processItems` dereferences `items[0]` before checking that th
 Add a length guard before the dereference:
 if len(items) == 0 {
     return nil, ErrNoItems
-}
-```
-
-**Sample output (suggestion with inline fix):**
-```
-suggestion: the new retry loop has no backoff — under sustained failures it will hammer the downstream service at full speed
-
-Add exponential backoff:
-delay := time.Second
-for attempt := 0; attempt < maxRetries; attempt++ {
-    if err := call(); err == nil { break }
-    time.Sleep(delay)
-    delay *= 2
 }
 ```
 
