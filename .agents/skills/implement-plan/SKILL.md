@@ -54,7 +54,7 @@ Next, check for commits ahead of the default branch (`git log origin/<default-br
 
 Extract all unchecked checkboxes (`- [ ]`) from the issue body, preserving their order and any phase groupings. Checked tasks (`- [x]`) are already complete; skip them.
 
-If the issue has no task checkboxes, check for sub-issues with `gh api repos/{owner}/{repo}/issues/<N>/sub_issues --jq '.[] | "#\(.number) \(.title) (\(.state))"'`. A parent plan from `upsert-plan` keeps its tasks in its children, so list them and ask which one to implement, then continue from step 1 with that issue.
+If the issue has no task checkboxes, check for sub-issues with `gh api repos/<owner>/<repo>/issues/<N>/sub_issues --jq '.[] | "\(.html_url) \(.title) (\(.state))"'`, where `<owner>/<repo>` is the repository that holds the issue. A parent plan from `upsert-plan` keeps its tasks in its children, so list them and ask which one to implement, then continue from step 1 with that issue's URL, since a child can be in a different repository.
 
 Respect dependency annotations (e.g. `_(depends on: Task A)_`) to order tasks so every declared dependency comes first. Implement `_(parallel with: Task X)_` tasks sequentially.
 
@@ -159,7 +159,9 @@ Closes #<plan-issue-number>
 <bulleted checklist of how to verify the changes>
 ```
 
-Add the `## Open questions` section from step 6 when there are any. Before creating the PR, apply the `refine-prose` skill to the Summary, Test plan, and Open questions prose. Leave the title format, the `Closes #<plan-issue-number>` line, and any code or commands unchanged. The PR appears under the user's account and reviewers read it first.
+If the plan issue is in another repository, write `Closes <owner>/<repo>#<plan-issue-number>` instead. A bare `#N` refers to the PR's own repository, so merging could close an unrelated issue there.
+
+Add the `## Open questions` section from step 6 when there are any. Before creating the PR, apply the `refine-prose` skill to the Summary, Test plan, and Open questions prose. Leave the title format, the `Closes` line, and any code or commands unchanged. The PR appears under the user's account and reviewers read it first.
 
 Create the PR with `gh pr create --base <default-branch> --title "<title>" --body-file -`, passing the refined body on stdin. Report the PR URL to the user.
 
