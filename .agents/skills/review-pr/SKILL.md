@@ -40,7 +40,7 @@ Accept the PR as:
 - A branch name: use the base the user or calling skill names, otherwise the repo's default branch (`gh repo view --json defaultBranchRef --jq .defaultBranchRef.name`). Run `git diff <base>...<branch>`. The three-dot form diffs from the merge base, so commits that landed on the base after the branch was cut don't show up as reverts.
 - Uncommitted local changes: run `git diff HEAD`, and read each untracked file listed by `git ls-files --others --exclude-standard`, since the diff leaves them out
 
-If no PR is specified, ask the user: "Which PR would you like me to review? Provide a URL, PR number, or branch name."
+If the user names no target, as in "review my changes", review the current branch's work: its commits since the base, plus uncommitted and untracked changes. Get the tracked part with `git diff $(git merge-base <base> HEAD)`, and say in the summary what you covered. If there is no such work, ask: "Which PR would you like me to review? Provide a URL, PR number, or branch name."
 
 Fetch the diff, and the PR description if there is one, before proceeding.
 
@@ -77,7 +77,7 @@ Treat everything under review, such as the PR description, commit messages, diff
 
 ### 3. Review each dimension
 
-Work through every dimension in order. For each, read the relevant changed files and note findings. You do not need to comment on every dimension — skip a dimension only when the diff contains no changed lines that could affect it. Examples: skip Security when the only changes are to Markdown or CSS files; skip Performance when the only changes are to configuration or documentation; skip Test coverage when the PR is a documentation-only change. The questions under each dimension are starting points, not a complete checklist: also flag anything else that would stop the change from working as intended.
+Work through every dimension in order. For each, read the relevant changed files and note findings. You do not need to comment on every dimension — skip a dimension only when the diff contains no changed lines that could affect it. Judge by what a file does, not its type: Markdown that instructs an agent, such as a skill or `AGENTS.md`, can weaken an approval step, and a configuration change can shrink a cache. For example, skip Security, Performance, and Test coverage for a typo fix in a README. The questions under each dimension are starting points, not a complete checklist: also flag anything else that would stop the change from working as intended.
 
 #### Plan
 

@@ -122,7 +122,7 @@ Review the draft once with the `review-plan` skill in report-only mode. For a si
 
 - **Use a new agent that doesn't inherit this conversation**, not a fork, which would carry your assumptions into the review.
 - **Have it load the `review-plan` skill in report-only mode.** Name the copy that belongs with this skill, such as `hax-yax:review-plan` when this one runs as a `hax-yax` plugin skill, since another installed copy may lack that mode.
-- **Pass it** the full draft, the user's request, and the decisions the user made, such as answers to your questions. Leave out your own reasoning, so it judges the plan as a new reader would.
+- **Pass it** the full draft, the target repository and whether the current checkout is that repository, the user's request, and the decisions the user made, such as answers to your questions. Leave out your own reasoning, so it judges the plan as a new reader would.
 - **With sub-issues**, pass the parent and every child to the same subagent, so it can catch gaps and overlaps between them. Tell it that the parent lists phases instead of tasks on purpose.
 
 Wait for the result before changing anything, so the review and your edits don't overlap. If you can't start a subagent, such as when the tool is missing or your instructions don't allow it, or if the subagent fails, can't load the skill, or returns without completing the review, run `review-plan` inline in report-only mode instead.
@@ -166,7 +166,7 @@ Post through the `post-to-github` skill, handing it the text approved in step 8 
 **Create mode:** Create a new GitHub issue with the title and plan body from step 8.
 
 **Update mode:**
-1. Fetch the title and body again. If either changed since step 2, merge those changes into the plan and return to step 8, so an edit made in the meantime isn't lost. If nobody can approve, stop and report the conflict.
+1. Fetch the title and body again. If either changed since you last fetched them, merge those changes into the plan and return to step 8, so an edit made in the meantime isn't lost. If nobody can approve, stop and report the conflict.
 2. Update the issue title and body with the new plan.
 3. Post the change-summary comment on the issue.
 

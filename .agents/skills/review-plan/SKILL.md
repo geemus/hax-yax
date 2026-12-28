@@ -69,6 +69,7 @@ These checks assume the plan format from `upsert-plan` step 4, which `implement-
 #### Dependency correctness
 
 - Are task dependencies annotated explicitly (e.g. `_(depends on: Task A)_`)?
+- Does every `depends on` name a task or phase in this plan, with no cycles? `implement-plan` stops on a dependency it can't resolve, including one on a sibling issue whose work isn't done.
 - Do stated dependencies match the logical ordering of the work?
 - Are there missing dependencies — tasks that silently assume prior tasks completed?
 - Are there unnecessary dependencies that block parallelism without reason?
@@ -94,6 +95,7 @@ These checks assume the plan format from `upsert-plan` step 4, which `implement-
 - Are all required sections present: Objective, Background, Approach, Tasks, Acceptance Criteria?
 - Does the Approach section name the chosen approach, the reason it was selected over alternatives, and the key tradeoff?
 - Are optional sections (Assumptions, Future Work, Open Questions) present when their absence leaves implicit gaps?
+- Do any sections contradict each other, or does an open question leave undecided what to build? `implement-plan` stops on either, so mark it `(blocking)`.
 - Is the Background section grounded in what exists today, not just what will be built?
 - Are agent-instruction files (AGENTS.md, CLAUDE.md) mentioned in a final task when the work touches repo structure, skills, or conventions?
 
