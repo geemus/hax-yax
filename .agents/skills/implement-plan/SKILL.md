@@ -110,7 +110,7 @@ Review the branch once with the `review-pr` skill in report-only mode, in one su
 
 - **Use a new agent that doesn't inherit this conversation**, not a fork, which would carry your assumptions into the review.
 - **Have it load the `review-pr` skill in report-only mode.** Name the copy that belongs with this skill, such as `hax-yax:review-pr` when this one runs as a `hax-yax` plugin skill, since another installed copy may lack that mode.
-- **Pass it** the branch, the base from step 2, the plan as fetched in step 1, and any decisions the user made during this run that change the plan, so it doesn't report approved changes as problems. Leave out your own reasoning, so it judges the change as a new reader would:
+- **Pass it** the branch, the base from step 2, the plan as fetched in step 1, any decisions the user made during this run that change the plan, and the tasks left undone in step 4, so it doesn't report approved changes or known gaps as problems. Leave out your own reasoning, so it judges the change as a new reader would:
 
 ```
 Load the <review-pr, or hax-yax:review-pr as above> skill and review <current-branch> against origin/<default-branch>
@@ -120,6 +120,7 @@ Plan: <issue reference> — <title>
 <full issue body>
 
 Decisions the user made since: <list, or "none">
+Tasks left undone, with reasons: <list, or "none">
 ```
 
 No PR exists yet to link the issue, so without the plan `review-pr` can't tell whether a task was missed. Pass the text rather than asking `review-pr` to fetch the issue, so an edit made since step 1 can't change what the work is checked against.
@@ -128,7 +129,7 @@ Wait for the result before changing anything, so the review and your edits don't
 
 Then process the findings yourself, because you know what the user decided:
 
-- **Apply** each finding that is correct and within the plan, including unmet tasks. Commit the fixes together through `create-commit`.
+- **Apply** each finding that is correct and within the plan, including unmet tasks, except those left undone in step 4. Commit the fixes together through `create-commit`.
 - **Decline** the rest, and note the reason for step 8.
 - **Questions:** settle one only if the plan or the user already answers it, and count it as applied or declined. This run is unattended, so carry the others to step 8 instead of asking. Never revert an unplanned change because of a question, since it may be deliberate.
 
@@ -176,7 +177,7 @@ Push the branch with `git push -u origin <branch>`.
 
 If the push or `gh pr create` fails, stop. Report the error, whether the branch was pushed, and the review, as described under "Report the review" below, with declined findings and open questions. Never force-push or pass `--no-verify`: a rejection can mean that someone else's commits are on the branch, or that a check the repository relies on failed, and the user should decide what to do about either.
 
-Check whether the branch already has an open PR with `gh pr list --head <branch> --state open --json number,url`. If it does, the push updated it, and `gh pr create` would fail. Skip the rest of this step: report the PR's URL and anything that would have gone in its body, such as the review report, declined findings, open questions, or pre-existing failures, and leave its description alone, since the user may have edited it. Read its body with `gh pr view <number> --json body`, and report a missing `Closes` or `Part of` line for the plan. If it has a `Closes` line but a task is undone, recommend changing it to `Part of`, since merging would close an unfinished plan.
+Check whether the branch already has an open PR with `gh pr list --head <branch> --state open --json number,url`. If it does, the push updated it, and `gh pr create` would fail. Skip the rest of this step: report the PR's URL and anything that would have gone in its body, such as the review report, declined findings, open questions, or pre-existing failures, and leave its description alone, since the user may have edited it. Read its body with `gh pr view <number> --json body`, and report it if no line links the plan with `Closes`, `Part of`, or an equivalent. If it has a `Closes` line, or another GitHub closing keyword such as `Fixes`, but a task is undone, recommend changing it to `Part of`, since merging would close an unfinished plan.
 
 Derive the PR title from the plan issue title. Follow the repository's own title convention first: check AGENTS.md/CLAUDE.md, any PR title check in CI, and the titles of recently merged PRs (`gh pr list --state merged --limit 10 --json title`). Squash merges often use the title as the commit message, so a title in the wrong format ends up in the history. Where the repository sets no convention, keep the title concise (under 70 characters) and imperative (e.g. "Add implement-plan skill to orchestrate plan execution").
 
